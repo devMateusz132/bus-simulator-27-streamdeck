@@ -47,7 +47,7 @@ export interface FnDef {
 	variants?: string[];
 	pick?: (s: Record<string, StateValue>) => string;
 	/** Miganie, gdy klawisz wymaga uwagi: wariant na drugą połowę sekundy albo nic. */
-	pulse?: (variant: string, s: Record<string, StateValue>) => string | undefined;
+	pulse?: (variant: string) => string | undefined;
 	/** Pole stanu. Bez niego przycisk jest chwilowy (bez podświetlenia). */
 	state?: string;
 	/** Wartości oznaczające "włączone". Domyślnie: true. */
@@ -85,19 +85,6 @@ export function departureProblem(s: S): string {
 	if (s.ramp !== 0) return "ramp";
 	if (s.raised !== true) return "kneel";
 	return s.parking_brake === true ? "brake" : "ready";
-}
-
-/** Stany kursu z gry: 0 w trasie, 1 otwórz drzwi, 2 drzwi otwarte, 3 można odjeżdżać. */
-export function stopAdvice(s: S): string {
-	// Pasażer przy kierowcy blokuje kolejkę, więc bilet ma pierwszeństwo.
-	if (s.ticket && s.speed === 0) return "ticket";
-	if (s.trip === 1) return "open";
-	if (s.trip === 2) {
-		if (s.wheelchair === true && s.ramp !== 3) return "ramp";
-		return Number(s.waiting) > 0 ? "wait" : "close";
-	}
-	if (s.trip === 3) return "depart";
-	return s.logged_in === true && s.next_stop ? "drive" : "idle";
 }
 
 const ZONES = ["M1", "M1+M2", "MRUL", "A", "ARUL", "REG"];
@@ -236,10 +223,6 @@ export const CATALOG: FnDef[] = [
 	// kilka rzeczy naraz
 	fn("quick_start", "Szybki start", "green", { macro: "quick_start", variants: ["off", "on", "run"], pick: (s) => (engineOn(s) ? "on" : "off") }),
 	fn("bus_stop", "Przystanek", "red", { macro: "bus_stop", variants: ["off", "on", "run", "wait"], pick: (s) => (anyDoorOpen(s) || s.kneel === true ? "on" : "off") }),
-	fn("stop_assistant", "Asystent przystanku", "green", {
-		macro: "bus_stop", variants: ["idle", "drive", "ticket", "ticket_dim", "open", "wait", "ramp", "close", "depart", "depart_dim", "run"], pick: stopAdvice,
-		pulse: (variant, s) => (s.speed === 0 && (variant === "ticket" || variant === "depart") ? `${variant}_dim` : undefined)
-	}),
 	fn("end_of_route", "Koniec kursu", "white", { macro: "end_of_route", variants: ["off", "on", "run"], pick: (s) => (s.power === 0 && s.parking_brake === true ? "on" : "off") }),
 	fn("auto_weather", "Światła i wycieraczki", "green", {
 		macro: "auto_weather", variants: ["off", "on", "run"], pick: (s) => (s.main_light === s.want_lights && s.wipers === s.want_wipers ? "on" : "off")
@@ -247,7 +230,7 @@ export const CATALOG: FnDef[] = [
 ];
 
 /** Dodatkowe pola na stronie ustawień. */
-export type Field = "auto_on" | "auto_off" | "doors" | "wait" | "led" | "pulse";
+export type Field = "auto" | "doors" | "wait" | "led" | "pulse";
 
 /** Jedna akcja na liście Stream Decka: grupa przycisków, konkretny wybiera się w ustawieniach. */
 export interface FnGroup {
@@ -290,8 +273,7 @@ export const GROUPS: FnGroup[] = [
 	main("ticket", "Sprzedaj bilet", "ticket", "Miga, gdy pasażer chce bilet. Jedno wciśnięcie sprzedaje dokładnie ten, o który prosi.", ["sell_ticket"], { fontSize: 11, fields: ["pulse"] }),
 	main("led", "Własny napis", "display", "Twój tekst na wyświetlaczu autobusu. Drugie wciśnięcie przywraca nazwę linii.", ["led_text"], { fields: ["led"] }),
 	auto("quick-start", "Szybki start", "quickstart", "Prąd i silnik jednym wciśnięciem. Drugie wszystko gasi.", "quick_start"),
-	auto("bus-stop", "Przystanek", "busStop", "Hamulec, przyklęk i drzwi. Drugie wciśnięcie czeka na pasażerów, zamyka drzwi i zwalnia hamulec.", "bus_stop", ["auto_off", "doors", "wait"]),
-	auto("stop-assistant", "Asystent przystanku", "assistant", "Pokazuje, co teraz zrobić na przystanku. Jedno wciśnięcie obsługuje cały przystanek, razem z biletami.", "stop_assistant", ["auto_on", "doors", "wait", "pulse"]),
+	auto("bus-stop", "Przystanek", "busStop", "Hamulec, przyklęk i drzwi. Drugie wciśnięcie czeka na pasażerów, zamyka drzwi i zwalnia hamulec.", "bus_stop", ["doors", "wait", "auto"]),
 	auto("end-of-route", "Koniec kursu", "flag", "N, hamulec, światła, wycieraczki, silnik i zasilanie.", "end_of_route"),
 	auto("auto-weather", "Światła i wycieraczki", "wiper", "Ustawia światła i wycieraczki do pory dnia i deszczu.", "auto_weather")
 ];

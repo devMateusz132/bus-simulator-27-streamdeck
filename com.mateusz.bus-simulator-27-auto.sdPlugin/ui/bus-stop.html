@@ -9,9 +9,6 @@
 
 <body>
     <!-- Plik tworzy scripts/generate-ui.ts, nie edytuj go ręcznie. -->
-    <sdpi-item label="Automat">
-        <sdpi-checkbox setting="Auto" default="false" label="Cały przystanek po jednym wciśnięciu"></sdpi-checkbox>
-    </sdpi-item>
     <sdpi-item label="Otwieraj drzwi">
         <sdpi-select setting="Doors" default="all">
             <option value="all">wszystkie</option>
@@ -26,6 +23,9 @@
     </sdpi-item>
     <sdpi-item label="Odjazd">
         <sdpi-checkbox setting="Wait" default="true" label="Czekaj, aż pasażerowie wsiądą i wysiądą"></sdpi-checkbox>
+    </sdpi-item>
+    <sdpi-item label="Automat">
+        <sdpi-checkbox setting="Auto" default="false" label="Cały przystanek po jednym wciśnięciu, razem z biletami"></sdpi-checkbox>
     </sdpi-item>
     <sdpi-item label="Długie wciśnięcie">
         <sdpi-select setting="LongFunction" default="none">
@@ -124,9 +124,6 @@
             </optgroup>
             <optgroup label="Przystanek">
                 <option value="bus_stop">Przystanek</option>
-            </optgroup>
-            <optgroup label="Asystent przystanku">
-                <option value="stop_assistant">Asystent przystanku</option>
             </optgroup>
             <optgroup label="Koniec kursu">
                 <option value="end_of_route">Koniec kursu</option>

@@ -1,7 +1,7 @@
 {
 	"$schema": "https://schemas.elgato.com/streamdeck/plugins/manifest.json",
 	"Name": "Bus Simulator 27 - Auto",
-	"Version": "0.4.2.0",
+	"Version": "0.4.3.0",
 	"Author": "Mateusz",
 	"Category": "Bus Simulator 27 - Auto",
 	"CategoryIcon": "imgs/plugin/category_icon",
@@ -52,23 +52,6 @@
 			"States": [
 				{
 					"Image": "imgs/keys/bus_stop/off",
-					"TitleAlignment": "bottom",
-					"FontSize": 9
-				}
-			]
-		},
-		{
-			"Name": "Asystent przystanku",
-			"UUID": "com.mateusz.bus-simulator-27-auto.stop-assistant",
-			"Icon": "imgs/actionlist/stop-assistant",
-			"Tooltip": "Pokazuje, co teraz zrobić na przystanku. Jedno wciśnięcie obsługuje cały przystanek, razem z biletami.",
-			"PropertyInspectorPath": "ui/stop-assistant.html",
-			"Controllers": [
-				"Keypad"
-			],
-			"States": [
-				{
-					"Image": "imgs/keys/stop_assistant/idle",
 					"TitleAlignment": "bottom",
 					"FontSize": 9
 				}

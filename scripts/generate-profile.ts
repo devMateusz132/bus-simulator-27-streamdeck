@@ -17,7 +17,7 @@ const { version } = JSON.parse(readFileSync(path.join(ROOT, "package.json"), "ut
 /** "przycisk" albo "krótkie/długie". */
 const PAGES: string[][][] = [
 	[
-		["quick_start/end_of_route", "stop_assistant", "next_stop", "speed", "stop_request"],
+		["quick_start/end_of_route", "bus_stop", "next_stop", "speed", "stop_request"],
 		["door1/door_lock1", "door2/door_lock2", "door_all", "kneel/ramp", "parking_brake"],
 		["main_light_cycle/high_beam", "indicator_left", "warning_lights", "indicator_right", ">"]
 	],
@@ -27,7 +27,7 @@ const PAGES: string[][][] = [
 		["horn", "onboard_computer", "led_text", "<", ">"]
 	],
 	[
-		["gear_d", "gear_n", "gear_r", "bus_stop", "door3/door_lock3"],
+		["gear_d", "gear_n", "gear_r", "leave_seat", "door3/door_lock3"],
 		["ignition", "power", "speed_limiter", "driver_window", "visor_front/visor_side"],
 		["camera_cycle/camera_driver", "dashboard_zoom", "map", "charging", "<"]
 	]

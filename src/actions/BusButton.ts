@@ -11,7 +11,7 @@ import type { JsonObject } from "@elgato/utils";
 import { PLUGINS, allowsLongPress, findFn, fnsOfGroup, imagePath, isAvailable, resolve, type FnDef, type FnGroup, type Snapshot } from "../core/catalog";
 import { dualImage } from "../core/dualImage";
 import { game } from "../core/GameLink";
-import { isAutomatic, isRunning, isWaiting, onMacroChange, runMacro, type MacroOptions } from "../core/macros";
+import { isRunning, isWaiting, onMacroChange, runMacro, type MacroOptions } from "../core/macros";
 
 /** Od tylu ms wciśnięcie jest długie. */
 const LONG_PRESS_MS = 500;
@@ -28,7 +28,7 @@ type Settings = JsonObject & {
 	Doors?: string;
 	/** Przystanek: czy odjazd czeka na pasażerów (domyślnie tak). */
 	Wait?: boolean;
-	/** Przystanek: cały po jednym wciśnięciu (domyślnie tak dla asystenta). */
+	/** Przystanek: cały po jednym wciśnięciu, razem z biletami (domyślnie nie). */
 	Auto?: boolean;
 	/** Miganie, gdy klawisz wymaga uwagi (domyślnie tak). */
 	Pulse?: boolean;
@@ -36,8 +36,8 @@ type Settings = JsonObject & {
 	LedText?: string;
 };
 
-const macroOptions = (def: FnDef, s: Settings): MacroOptions => ({
-	auto: s.Auto ?? def.id === "stop_assistant",
+const macroOptions = (s: Settings): MacroOptions => ({
+	auto: s.Auto === true,
 	doors: [...(s.Doors ?? "")].map(Number).filter((n) => n >= 1 && n <= 5),
 	waitForPassengers: s.Wait !== false
 });
@@ -146,17 +146,12 @@ export class BusButton extends SingletonAction<Settings> {
 		if (def.gauge) return;
 		if (!this.usable(def)) return action.showAlert();
 		if (def.led) return this.toggleLed(action, settings);
-		// Asystent najpierw sprzedaje bilet, także gdy odjazd czeka na pasażerów. Automat robi to sam, więc wtedy wciśnięcie go wyłącza.
-		if (def.id === "stop_assistant" && !isAutomatic() && resolve(def, game.current).variant === "ticket") {
-			await game.send("press", "sell_ticket");
-			return;
-		}
 		if (!def.macro) {
 			if (!(await game.send("press", def.cmd))) await action.showAlert();
 			return;
 		}
 		streamDeck.logger.info(`${def.id}: wciśnięty, czeka ${game.current?.state.waiting}, kurs ${game.current?.state.trip}`);
-		const error = await runMacro(def.macro, macroOptions(def, settings));
+		const error = await runMacro(def.macro, macroOptions(settings));
 		if (!error) return;
 		streamDeck.logger.warn(`${def.id}: ${error}`);
 		await action.showAlert();
@@ -192,10 +187,10 @@ export class BusButton extends SingletonAction<Settings> {
 		const long = this.longOf(key.settings, def);
 		const variant = (f: FnDef) => {
 			const shown = resolve(f, snap).variant;
-			if (isWaiting(f)) return shown === "ticket" ? "ticket" : "wait";
+			if (isWaiting(f)) return "wait";
 			if (isRunning(f)) return "run";
 			const dark = Math.floor(Date.now() / PULSE_MS) % 2 === 1;
-			return (dark && snap && key.settings.Pulse !== false && f.pulse?.(shown, snap.state)) || shown;
+			return (dark && key.settings.Pulse !== false && f.pulse?.(shown)) || shown;
 		};
 		const image = long ? dualImage(def, variant(def), long, variant(long)) : imagePath(def, variant(def));
 		const title = [key.settings.ShowLabel ? key.settings.Label || def.label : "", snap ? resolve(def, snap).value : game.problem].filter(Boolean).join("\n");

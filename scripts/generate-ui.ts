@@ -21,13 +21,11 @@ const longOptions = GROUPS.map((g) => {
 	return `            <optgroup label="${esc(g.label)}">\n${fns.map((f) => `                <option value="${f.id}">${esc(f.label)}</option>`).join("\n")}\n            </optgroup>\n`;
 }).join("");
 
-const autoField = (on: boolean) => `    <sdpi-item label="Automat">
-        <sdpi-checkbox setting="Auto" default="${on}" label="Cały przystanek po jednym wciśnięciu"></sdpi-checkbox>
-    </sdpi-item>
-`;
 const FIELDS: Record<Field, string> = {
-	auto_on: autoField(true),
-	auto_off: autoField(false),
+	auto: `    <sdpi-item label="Automat">
+        <sdpi-checkbox setting="Auto" default="false" label="Cały przystanek po jednym wciśnięciu, razem z biletami"></sdpi-checkbox>
+    </sdpi-item>
+`,
 	pulse: `    <sdpi-item label="Miganie">
         <sdpi-checkbox setting="Pulse" default="true" label="Migaj, gdy klawisz wymaga uwagi"></sdpi-checkbox>
     </sdpi-item>

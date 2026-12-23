@@ -158,7 +158,6 @@ const G: Record<string, Glyph> = {
 	ticket: solid([0, 0, 92, 56], "M0 0H92V18a10 10 0 0 0 0 20V56H0V38a10 10 0 0 0 0 -20Z M26 12H32V20H26Z M26 25H32V33H26Z M26 38H32V46H26Z M42 14H78V21H42Z M42 28H70V35H42Z"),
 	display: { box: [0, 0, 104, 52], draw: (p) => L(rr(0, 0, 104, 52, 8), p) + F([18, 30, 42, 54, 66, 78].map((x, i) => circ(x + 4, i % 2 ? 20 : 32, 4)).join("") + circ(22, 20, 4) + circ(82, 32, 4), p) },
 	people: solid([0, 0, 92, 60], circ(26, 14, 13) + "M0 60V50Q0 32 18 32H34Q52 32 52 50V60Z" + circ(68, 20, 10) + "M58 60V50Q58 40 54 35Q58 33 62 33H74Q92 33 92 48V60Z"),
-	assistant: { box: [3, 3, 84, 88], draw: (p) => L(circ(30, 30, 27), p) + T(30, 30, 34, "H", p.c) + L("M30 57V91M62 66L72 76L88 52", p) },
 	sun: { box: [-34, -34, 68, 68], draw: (p) => F(circ(0, 0, 15), p) + L([0, 45, 90, 135, 180, 225, 270, 315].map((a) => { const r = (a * Math.PI) / 180; return `M${N(24 * Math.cos(r))} ${N(24 * Math.sin(r))}L${N(34 * Math.cos(r))} ${N(34 * Math.sin(r))}`; }).join(""), p, 0.9) },
 	clock: { box: [0, 0, 80, 80], draw: (p) => L(`${circ(40, 40, 38)}M40 16V40L56 52`, p, 1.1) },
 
@@ -225,20 +224,6 @@ const vSwap = (off: string, on: string, mod?: string): Draw => (s) => (mod ? sid
 const vText = (txt: string): Draw => (s) => T(72, 72, 96, txt, s.t.fg);
 const vPosition = (g: string, labels: string[]): Draw => (s) => upper(g, s.t, labels[s.i] ?? "");
 const vFixed = (g: string, label: string): Draw => (s) => upper(g, s.t, label);
-
-/** Podpowiedzi asystenta przystanku: symbol i napis. */
-const ADVICE: Record<string, [string, string]> = {
-	idle: ["busStop", "BRAK"],
-	drive: ["driveWheel", "JEDŹ"],
-	open: ["doorOpen", "OTWÓRZ"],
-	wait: ["people", "CZEKAJ"],
-	ticket: ["ticket", "BILET"],
-	ramp: ["wheelchair", "RAMPA"],
-	close: ["door", "ZAMKNIJ"],
-	depart: ["driveWheel", "ODJAZD"],
-	run: ["busStop", "CHWILA"]
-};
-const ADVICE_COLOR: Record<string, Accent> = { drive: "green", open: "red", ticket: "amber", wait: "orange", ramp: "blue", close: "red", depart: "green" };
 
 const MAIN_LIGHT = ["bulb", "parking", "lowbeam"];
 const VISUALS: Record<string, Draw> = {
@@ -315,10 +300,6 @@ const VISUALS: Record<string, Draw> = {
 
 	quick_start: vFull("quickstart"),
 	bus_stop: (s) => (s.variant === "wait" ? place("people", [27, 16, 90, 66], s.t, 7) + T(72, 112, 24, "CZEKAJ", s.t.fg) : full("busStop", s.t)),
-	stop_assistant: (s) => {
-		const [glyph, text] = ADVICE[s.variant.replace("_dim", "")] ?? ADVICE.idle;
-		return place(glyph, [27, 16, 90, 66], s.t, 7) + T(72, 112, text.length > 5 ? 24 : 29, text, s.t.fg);
-	},
 	auto_weather: (s) => place("sun", at(44, 72, 62, 62), s.t, 6) + place("wiper", at(103, 72, 56, 48), s.t, 6),
 	end_of_route: vFull("flag")
 };
@@ -333,12 +314,10 @@ for (const n of [0, 1, 2, 3]) {
 
 function stateOf(def: FnDef, variant: string): State {
 	if (variant === "na") return { variant, t: NA, on: false, i: -1 };
-	// Ciemna faza migania.
-	if (variant.endsWith("_dim")) return { variant, t: OFF, on: false, i: -1 };
 	if (variant === "on" || variant === "ready" || variant === "ok") return { variant, t: ON[def.accent], on: true, i: -1 };
 	// Makro w trakcie pracy.
 	if (variant === "run") return { variant, t: ON.amber, on: false, i: -1 };
-	if (def.id === "stop_assistant" && ADVICE_COLOR[variant]) return { variant, t: ON[ADVICE_COLOR[variant]], on: true, i: -1 };
+	// Makro czeka na pasażerów.
 	if (variant === "wait") return { variant, t: ON.orange, on: true, i: -1 };
 	if (variant === "off" || variant === "idle") return { variant, t: OFF, on: false, i: -1 };
 	if (/^s\d$/.test(variant)) {

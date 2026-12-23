@@ -41,8 +41,7 @@ Aktualizacja wygląda tak samo.
 | Przycisk | Co robi |
 |---|---|
 | Szybki start | włącza prąd i silnik bez czekania na rozruch, drugie wciśnięcie wszystko gasi |
-| Asystent przystanku | podpowiada, co zrobić, a jedno wciśnięcie obsługuje cały przystanek: drzwi, bilety, czekanie na pasażerów i odjazd |
-| Przystanek | otwiera przystanek, drugie wciśnięcie zamyka drzwi i odjeżdża |
+| Przystanek | hamulec, przyklęk i drzwi. Drugie wciśnięcie czeka na pasażerów, zamyka drzwi i zwalnia hamulec. W ustawieniach wybierasz drzwi |
 | Koniec kursu | bieg N, hamulec, światła, wycieraczki, silnik i prąd |
 | Światła i wycieraczki | ustawia je do pory dnia i deszczu |
 

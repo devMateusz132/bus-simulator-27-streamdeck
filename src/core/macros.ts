@@ -210,7 +210,6 @@ const changed = () => listeners.forEach((l) => l());
 export const isRunning = (def: FnDef): boolean => def.macro !== undefined && def.macro === running;
 /** Makro pracuje, ale tylko czeka na pasażerów. */
 export const isWaiting = (def: FnDef): boolean => isRunning(def) && waitingSince !== undefined;
-export const isAutomatic = (): boolean => automatic;
 export const onMacroChange = (listener: () => void): (() => void) => {
 	listeners.add(listener);
 	return () => listeners.delete(listener);

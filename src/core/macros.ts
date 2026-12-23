@@ -37,6 +37,8 @@ function now(): Snapshot {
 /** Doprowadza do stanu: jeśli jeszcze go nie ma, wciska przycisk i czeka na potwierdzenie z gry. */
 async function ensure(done: (s: State) => boolean, cmd: string, ms: number): Promise<void> {
 	if (done(now().state)) return;
+	// W pauzie gra nie przyjmie wciśnięcia, więc makro czeka na powrót do jazdy.
+	if (now().state.paused === true && !(await game.waitFor((snap) => snap?.state.paused !== true, AWAY_MS))) throw new StepFailed("pauza");
 	if (!(await game.send("press", cmd))) throw new StepFailed("gra nie działa");
 	if (!(await game.waitFor((snap) => !!snap?.bus && done(snap.state), ms))) throw new StepFailed(cmd);
 }
@@ -90,8 +92,8 @@ async function waitForPassengers(auto: boolean): Promise<"done" | "interrupted" 
 			const snap = game.current;
 			if (snap) lastSeen = Date.now();
 			else if (Date.now() - lastSeen > GAME_SILENT_MS) throw new StepFailed("gra nie działa");
-			if (!snap?.bus) {
-				// Kierowca wstał: nic nie robimy i liczymy czas od nowa, gdy usiądzie.
+			if (!snap?.bus || snap.state.paused === true) {
+				// Kierowca wstał albo włączył pauzę: nic nie robimy i liczymy czas od nowa, gdy wróci.
 				awaySince ??= Date.now();
 				if (Date.now() - awaySince > AWAY_MS) throw new StepFailed("kierowca nie wrócił");
 				deadline = Date.now() + PASSENGERS_MS;

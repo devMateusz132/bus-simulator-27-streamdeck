@@ -11,7 +11,7 @@ Steruj autobusem ze Stream Decka. Klawisze pokazują prawdziwy stan z gry: otwar
 
 - Windows 10 lub 11
 - Bus Simulator 27 na PC (instalator sam znajduje wersję ze Steama)
-- Stream Deck z aplikacją **Stream Deck 8.0** (na starszych nie testowano)
+- Stream Deck z aplikacją **Stream Deck 7.6 lub nowszą** (testowane na 8.0)
 
 Niczego więcej nie trzeba pobierać: mod i [UE4SS](https://github.com/UE4SS-RE/RE-UE4SS), który wczytuje go do gry, są w paczce.
 
@@ -41,7 +41,7 @@ Aktualizacja wygląda tak samo.
 | Przycisk | Co robi |
 |---|---|
 | Szybki start | włącza prąd i silnik bez czekania na rozruch, drugie wciśnięcie wszystko gasi |
-| Przystanek | hamulec, przyklęk i drzwi. Drugie wciśnięcie czeka na pasażerów, zamyka drzwi i zwalnia hamulec. W ustawieniach wybierasz drzwi |
+| Przystanek | hamulec, przyklęk i drzwi. Drugie wciśnięcie czeka na pasażerów (CZEKAJ) i na sprzedaż biletu (BILET), zamyka drzwi i zwalnia hamulec. W ustawieniach wybierasz drzwi |
 | Koniec kursu | bieg N, hamulec, światła, wycieraczki, silnik i prąd |
 | Światła i wycieraczki | ustawia je do pory dnia i deszczu |
 
@@ -50,9 +50,11 @@ Aktualizacja wygląda tak samo.
 ## Dobrze wiedzieć
 
 - **Klawisze są wyszarzone:** wsiądź za kierownicę. Bez tego mod nie ma czego odczytać.
+- **Na klawiszach jest „PAUZA”:** masz otwarte menu Esc. Gra nie przyjmuje wtedy przycisków.
 - **Na klawiszach jest „BRAK MODA”:** gra działa, ale mod się nie wczytał. Najczęściej po aktualizacji gry, wtedy sprawdź, czy jest nowsza wersja paczki.
 - **Sprzedaż biletów i własny napis** wymagają zalogowania w komputerze pokładowym.
 - **Multiplayer nie był testowany.** Używaj w grze solo.
+- **Jeszcze niesprawdzone w grze:** ładowanie, retarder, światła autobusu szkolnego, pasażer na wózku, piąte drzwi oraz opcja „Automat” w ustawieniach Przystanku. Jeśli coś nie działa, zgłoś to w [Issues](https://github.com/devMateusz132/bus-simulator-27-streamdeck/issues) i podaj model autobusu.
 
 ## Odinstalowanie
 

@@ -9,7 +9,7 @@
 -- Przyciski mające klawisz w grze są wciskane przez jej własny system wejścia, więc zachowują
 -- dźwięki, animacje i blokady. Pozostałe wołają te same funkcje autobusu, z których korzysta kokpit.
 
-local VERSION = "0.4.1"
+local VERSION = "1.0.0"
 local TICK_MS = 50           -- odczyt poleceń i stanu
 local HEARTBEAT_S = 1.0      -- zapis stanu bez zmian
 local MAX_CMD_AGE_S = 5      -- starsze polecenia są ignorowane
@@ -45,6 +45,13 @@ local function getBus()
     if not valid(pawn) or not pawn:IsA("/Script/Meerkat.BaseBusPawn") then return nil end
     if not valid(pawn.LightsComponent) or not valid(pawn.DoorsComponent) or not valid(pawn.EngineIgnition) then return nil end
     return pawn
+end
+
+local gameplayStatics
+--- Pauza (menu Esc). Gra nie przyjmuje wtedy klawiszy, więc nie wykonujemy też poleceń bezpośrednich.
+local function isPaused(b)
+    if not valid(gameplayStatics) then gameplayStatics = StaticFindObject("/Script/Engine.Default__GameplayStatics") end
+    return valid(gameplayStatics) and gameplayStatics:IsGamePaused(b) == true
 end
 
 -- ------------------------------------------------------------------ komputer pokładowy
@@ -210,21 +217,16 @@ local COMMANDS = {
 }
 
 local function execute(op, name)
-    if op == "led" then
-        local bus = getBus()
-        if bus then setLed(bus, name) end
-        return
-    end
+    local bus = getBus()
+    -- Zwolnienie działa zawsze, także po wyjściu z autobusu. Mapa musi dać się zamknąć w czasie pauzy.
+    if op ~= "up" and (not bus or (isPaused(bus) and name ~= "map")) then return end
+    if op == "led" then setLed(bus, name) return end
     local cmd = COMMANDS[name]
     if not cmd then log("nieznane polecenie: " .. tostring(name)) return end
     if type(cmd) == "string" then
-        -- Zwolnienie działa zawsze, także po wyjściu z autobusu.
-        if op == "up" then held[cmd] = nil return end
-        if not getBus() then return end
-        if op == "down" then hold(cmd) else inject(cmd) end
+        if op == "up" then held[cmd] = nil elseif op == "down" then hold(cmd) else inject(cmd) end
     elseif op ~= "up" then
-        local bus = getBus()
-        if bus then cmd(bus) end
+        cmd(bus)
     end
 end
 
@@ -435,12 +437,12 @@ local function readState(b)
     local doors = #D.OpenedDoors
     local s, a = {}, {}
 
+    s.paused = isPaused(b)
     s.power = E:GetIgnitionPowerState()
     s.ignition = E:GetCurrentEngineIgnitionPhase()
     s.gear = b.TransmissionComponent:GetCurrentGearMode()
     s.parking_brake = b.ParkingBrakeComponent:GetIsParkingBrakeEnabled()
     s.speed_limiter = b.BusMovementComponent:IsSpeedLimiterEnabled()
-    s.speed_limit = math.floor(b.BusMovementComponent:GetSpeedLimiterValue() + 0.5)
     s.retarder = b.Retarder:GetRetarderMode()
     s.horn = b.Horn:IsHornPlaying()
 
@@ -482,6 +484,7 @@ local function readState(b)
         s.road_limit = round(view.TrafficSpeedLimit * 0.036 * kmh)
     end
     s.speed = round(math.abs(b:GetCurrentSpeedKMH()) * kmh)
+    s.speed_limit = round(b.BusMovementComponent:GetSpeedLimiterValue() * kmh)
     -- Ocena samej gry: 4 to za szybko, 5 to o wiele za szybko.
     s.speeding = b.SpeedingDetectionComponent.CurrentBusSpeedState >= 4
     s.fuel = round(b.FuelComponent:GetFuelPercentage() * 100)

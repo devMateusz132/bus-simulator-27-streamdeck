@@ -8,7 +8,7 @@ import streamDeck, {
 	type WillDisappearEvent
 } from "@elgato/streamdeck";
 import type { JsonObject } from "@elgato/utils";
-import { PLUGINS, allowsLongPress, findFn, fnsOfGroup, imagePath, isAvailable, resolve, type FnDef, type FnGroup, type Snapshot } from "../core/catalog";
+import { PLUGINS, allowsLongPress, findFn, fnsOfGroup, imagePath, isAvailable, isBlocked, resolve, type FnDef, type FnGroup, type Snapshot } from "../core/catalog";
 import { dualImage } from "../core/dualImage";
 import { game } from "../core/GameLink";
 import { isRunning, isWaiting, onMacroChange, runMacro, type MacroOptions } from "../core/macros";
@@ -139,7 +139,7 @@ export class BusButton extends SingletonAction<Settings> {
 
 	private usable(def: FnDef): boolean {
 		const snap = game.current;
-		return !!snap && isAvailable(def, snap);
+		return !!snap && isAvailable(def, snap) && !isBlocked(def, snap);
 	}
 
 	private async press(action: KeyDownEvent<Settings>["action"] | KeyUpEvent<Settings>["action"], def: FnDef, settings: Settings): Promise<void> {
@@ -187,7 +187,8 @@ export class BusButton extends SingletonAction<Settings> {
 		const long = this.longOf(key.settings, def);
 		const variant = (f: FnDef) => {
 			const shown = resolve(f, snap).variant;
-			if (isWaiting(f)) return "wait";
+			// Pasażer czeka na bilet: bez sprzedaży odjazd by nie ruszył, więc klawisz mówi o tym wprost.
+			if (isWaiting(f)) return snap?.state.ticket ? "ticket" : "wait";
 			if (isRunning(f)) return "run";
 			const dark = Math.floor(Date.now() / PULSE_MS) % 2 === 1;
 			return (dark && key.settings.Pulse !== false && f.pulse?.(shown)) || shown;

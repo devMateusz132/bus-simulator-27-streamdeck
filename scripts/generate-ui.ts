@@ -116,7 +116,7 @@ for (const id of Object.keys(PLUGINS) as PluginId[]) {
 		Description: DESCRIPTION[id],
 		Icon: "imgs/plugin/marketplace",
 		SDKVersion: 3,
-		Software: { MinimumVersion: "7.1" },
+		Software: { MinimumVersion: "7.6" },
 		OS: [{ Platform: "windows", MinimumVersion: "10" }],
 		Nodejs: { Version: "24" },
 		UUID: uuid,

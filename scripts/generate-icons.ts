@@ -299,7 +299,11 @@ const VISUALS: Record<string, Draw> = {
 	led_text: (s) => place("display", [34, 14, 76, 40], s.t, 5),
 
 	quick_start: vFull("quickstart"),
-	bus_stop: (s) => (s.variant === "wait" ? place("people", [27, 16, 90, 66], s.t, 7) + T(72, 112, 24, "CZEKAJ", s.t.fg) : full("busStop", s.t)),
+	bus_stop: (s) => {
+		const notes: Record<string, [string, string, number]> = { wait: ["people", "CZEKAJ", 24], ticket: ["ticket", "BILET", 29] };
+		const note = notes[s.variant];
+		return note ? place(note[0], [27, 16, 90, 66], s.t, 7) + T(72, 112, note[2], note[1], s.t.fg) : full("busStop", s.t);
+	},
 	auto_weather: (s) => place("sun", at(44, 72, 62, 62), s.t, 6) + place("wiper", at(103, 72, 56, 48), s.t, 6),
 	end_of_route: vFull("flag")
 };
@@ -316,7 +320,7 @@ function stateOf(def: FnDef, variant: string): State {
 	if (variant === "na") return { variant, t: NA, on: false, i: -1 };
 	if (variant === "on" || variant === "ready" || variant === "ok") return { variant, t: ON[def.accent], on: true, i: -1 };
 	// Makro w trakcie pracy.
-	if (variant === "run") return { variant, t: ON.amber, on: false, i: -1 };
+	if (variant === "run" || variant === "ticket") return { variant, t: ON.amber, on: false, i: -1 };
 	// Makro czeka na pasażerów.
 	if (variant === "wait") return { variant, t: ON.orange, on: true, i: -1 };
 	if (variant === "off" || variant === "idle") return { variant, t: OFF, on: false, i: -1 };

@@ -222,7 +222,7 @@ export const CATALOG: FnDef[] = [
 
 	// kilka rzeczy naraz
 	fn("quick_start", "Szybki start", "green", { macro: "quick_start", variants: ["off", "on", "run"], pick: (s) => (engineOn(s) ? "on" : "off") }),
-	fn("bus_stop", "Przystanek", "red", { macro: "bus_stop", variants: ["off", "on", "run", "wait"], pick: (s) => (anyDoorOpen(s) || s.kneel === true ? "on" : "off") }),
+	fn("bus_stop", "Przystanek", "red", { macro: "bus_stop", variants: ["off", "on", "run", "wait", "ticket"], pick: (s) => (anyDoorOpen(s) || s.kneel === true ? "on" : "off") }),
 	fn("end_of_route", "Koniec kursu", "white", { macro: "end_of_route", variants: ["off", "on", "run"], pick: (s) => (s.power === 0 && s.parking_brake === true ? "on" : "off") }),
 	fn("auto_weather", "Światła i wycieraczki", "green", {
 		macro: "auto_weather", variants: ["off", "on", "run"], pick: (s) => (s.main_light === s.want_lights && s.wipers === s.want_wipers ? "on" : "off")
@@ -299,6 +299,9 @@ export function variantsOf(def: FnDef): string[] {
 
 export const imagePath = (def: FnDef, variant: string): string => `imgs/keys/${def.id}/${variant}`;
 
+/** Pauza (menu Esc): gra nie przyjmuje wciśnięć. Wskaźniki działają dalej, a mapę trzeba móc zamknąć. */
+export const isBlocked = (def: FnDef, snap: Snapshot): boolean => snap.state.paused === true && !def.gauge && def.id !== "map";
+
 /** Czy bieżący autobus ma ten przycisk. */
 export function isAvailable(def: FnDef, snap: Snapshot): boolean {
 	if (snap.bus === null) return false;
@@ -309,6 +312,7 @@ export function isAvailable(def: FnDef, snap: Snapshot): boolean {
 /** Obrazek i podpis klawisza dla danej migawki (null: gra nie działa). */
 export function resolve(def: FnDef, snap: Snapshot | null): { variant: string; value: string } {
 	if (!snap || !isAvailable(def, snap)) return { variant: "na", value: "" };
+	if (isBlocked(def, snap)) return { variant: "na", value: "PAUZA" };
 	const value = def.value?.(snap.state) ?? "";
 	if (def.pick) return { variant: def.pick(snap.state), value };
 	if (!def.state) return { variant: "idle", value };

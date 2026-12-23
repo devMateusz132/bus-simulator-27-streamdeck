@@ -20,6 +20,10 @@ const SKIP_GUARD_MS = 3000;
 const CANCEL_GUARD_MS = 1500;
 /** Najdłuższe czekanie na pasażerów, zanim makro się podda. */
 const PASSENGERS_MS = 180_000;
+/** Kierowca może wstać (np. sprawdzić bilety). Tyle najdłużej czekamy na jego powrót. */
+const AWAY_MS = 600_000;
+/** Tyle może milczeć sama gra, zanim uznamy, że została zamknięta. */
+const GAME_SILENT_MS = 15_000;
 /** Odstęp między kolejnymi próbami sprzedaży biletu. */
 const SELL_RETRY_MS = 4000;
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -76,13 +80,28 @@ async function openDoors(wanted: number[]): Promise<void> {
 async function waitForPassengers(auto: boolean): Promise<"done" | "interrupted" | "taken-over"> {
 	waitingSince = Date.now();
 	changed();
+	const { bus } = now();
 	let lastSell = 0, rampTried = false;
+	let deadline = Date.now() + PASSENGERS_MS, lastSeen = Date.now(), awaySince: number | undefined;
 	try {
 		for (let calm = 0; calm < (auto ? 6 : 3); ) {
 			if (interrupted) return "interrupted";
-			if (Date.now() - waitingSince > PASSENGERS_MS) throw new StepFailed("pasażerowie");
 			await sleep(250);
-			const { state, available } = now();
+			const snap = game.current;
+			if (snap) lastSeen = Date.now();
+			else if (Date.now() - lastSeen > GAME_SILENT_MS) throw new StepFailed("gra nie działa");
+			if (!snap?.bus) {
+				// Kierowca wstał: nic nie robimy i liczymy czas od nowa, gdy usiądzie.
+				awaySince ??= Date.now();
+				if (Date.now() - awaySince > AWAY_MS) throw new StepFailed("kierowca nie wrócił");
+				deadline = Date.now() + PASSENGERS_MS;
+				calm = 0;
+				continue;
+			}
+			awaySince = undefined;
+			if (snap.bus !== bus) return "taken-over";
+			if (Date.now() > deadline) throw new StepFailed("pasażerowie");
+			const { state, available } = snap;
 			if (!anyDoorOpen(state) || state.speed !== 0) return "taken-over";
 			if (auto && state.ticket && Date.now() - lastSell > SELL_RETRY_MS) {
 				lastSell = Date.now();

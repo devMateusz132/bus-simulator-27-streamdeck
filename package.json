@@ -1,6 +1,6 @@
 {
     "name": "bus-simulator-27-streamdeck",
-    "version": "0.4.1",
+    "version": "0.4.2",
     "private": true,
     "type": "module",
     "scripts": {

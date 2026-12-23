@@ -1,0 +1,30 @@
+{
+    "name": "bus-simulator-27-streamdeck",
+    "version": "0.4.1",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "icons": "node scripts/generate-icons.ts",
+        "ui": "node scripts/generate-ui.ts",
+        "profile": "node scripts/generate-profile.ts",
+        "check": "tsc --noEmit",
+        "build": "rollup -c",
+        "validate": "streamdeck validate com.mateusz.bus-simulator-27.sdPlugin && streamdeck validate com.mateusz.bus-simulator-27-auto.sdPlugin",
+        "pack": "streamdeck pack com.mateusz.bus-simulator-27.sdPlugin --output dist --force && streamdeck pack com.mateusz.bus-simulator-27-auto.sdPlugin --output dist --force"
+    },
+    "devDependencies": {
+        "@elgato/cli": "^1.5.1",
+        "@rollup/plugin-commonjs": "^28.0.0",
+        "@rollup/plugin-node-resolve": "^15.2.2",
+        "@rollup/plugin-terser": "^1.0.0",
+        "@rollup/plugin-typescript": "^12.1.0",
+        "@tsconfig/node20": "^20.1.2",
+        "@types/node": "~20.15.0",
+        "rollup": "^4.0.2",
+        "tslib": "^2.6.2",
+        "typescript": "^5.2.2"
+    },
+    "dependencies": {
+        "@elgato/streamdeck": "^2.0.2"
+    }
+}

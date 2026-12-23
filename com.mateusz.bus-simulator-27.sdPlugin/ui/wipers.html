@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="pl">
+
+<head>
+    <title>Wycieraczki</title>
+    <meta charset="utf-8" />
+    <script src="sdpi-components.js"></script>
+</head>
+
+<body>
+    <!-- Plik tworzy scripts/generate-ui.ts, nie edytuj go ręcznie. -->
+    <sdpi-item label="Przycisk">
+        <sdpi-radio setting="Function" columns="2" default="wipers_cycle">
+            <option value="wipers_cycle">Wycieraczki</option>
+            <option value="wipers_0">Wycieraczki wyłączone</option>
+            <option value="wipers_1">Wycieraczki bieg 1</option>
+            <option value="wipers_2">Wycieraczki bieg 2</option>
+            <option value="wipers_3">Wycieraczki bieg 3</option>
+        </sdpi-radio>
+    </sdpi-item>
+    <sdpi-item label="Długie wciśnięcie">
+        <sdpi-select setting="LongFunction" default="none">
+            <option value="none">(nic)</option>
+            <optgroup label="Drzwi">
+                <option value="door1">Drzwi 1</option>
+                <option value="door2">Drzwi 2</option>
+                <option value="door3">Drzwi 3</option>
+                <option value="door4">Drzwi 4</option>
+                <option value="door5">Drzwi 5</option>
+                <option value="door_all">Wszystkie drzwi</option>
+            </optgroup>
+            <optgroup label="Blokady drzwi">
+                <option value="door_lock1">Blokada drzwi 1</option>
+                <option value="door_lock2">Blokada drzwi 2</option>
+                <option value="door_lock3">Blokada drzwi 3</option>
+                <option value="door_lock4">Blokada drzwi 4</option>
+                <option value="door_lock5">Blokada drzwi 5</option>
+            </optgroup>
+            <optgroup label="Przyklęk i rampa">
+                <option value="kneel">Przyklęk</option>
+                <option value="ramp">Rampa dla wózków</option>
+            </optgroup>
+            <optgroup label="Światła zewnętrzne">
+                <option value="main_light_cycle">Przełącznik świateł</option>
+                <option value="main_light_off">Światła wyłączone</option>
+                <option value="main_light_parking">Światła postojowe</option>
+                <option value="main_light_on">Światła mijania</option>
+                <option value="high_beam">Światła drogowe</option>
+                <option value="amber_lights">Światła autobusu szkolnego</option>
+            </optgroup>
+            <optgroup label="Kierunkowskazy i awaryjne">
+                <option value="indicator_left">Kierunkowskaz lewy</option>
+                <option value="indicator_right">Kierunkowskaz prawy</option>
+                <option value="warning_lights">Światła awaryjne</option>
+            </optgroup>
+            <optgroup label="Światła wewnętrzne">
+                <option value="cabin_light">Światło kabiny</option>
+                <option value="cashier_light">Światło przy kasie</option>
+                <option value="passenger_light">Światło pasażerów</option>
+                <option value="dashboard_light">Podświetlenie deski</option>
+            </optgroup>
+            <optgroup label="Zasilanie i silnik">
+                <option value="ignition">Silnik start / stop</option>
+                <option value="power">Zasilanie</option>
+                <option value="charging">Ładowanie / tankowanie</option>
+            </optgroup>
+            <optgroup label="Biegi">
+                <option value="gear_d">Bieg D</option>
+                <option value="gear_n">Bieg N</option>
+                <option value="gear_r">Bieg R</option>
+                <option value="gear_up">Bieg wyżej</option>
+                <option value="gear_down">Bieg niżej</option>
+            </optgroup>
+            <optgroup label="Hamulce i ogranicznik">
+                <option value="parking_brake">Hamulec postojowy</option>
+                <option value="speed_limiter">Ogranicznik prędkości</option>
+                <option value="retarder_cycle">Retarder</option>
+                <option value="retarder_0">Retarder wyłączony</option>
+                <option value="retarder_1">Retarder stopień 1</option>
+                <option value="retarder_2">Retarder stopień 2</option>
+                <option value="retarder_3">Retarder stopień 3</option>
+            </optgroup>
+            <optgroup label="Wycieraczki">
+                <option value="wipers_cycle">Wycieraczki</option>
+                <option value="wipers_0">Wycieraczki wyłączone</option>
+                <option value="wipers_1">Wycieraczki bieg 1</option>
+                <option value="wipers_2">Wycieraczki bieg 2</option>
+                <option value="wipers_3">Wycieraczki bieg 3</option>
+            </optgroup>
+            <optgroup label="Klimat, szyba i osłony">
+                <option value="air_condition">Klimatyzacja</option>
+                <option value="heating">Ogrzewanie</option>
+                <option value="driver_window">Szyba kierowcy</option>
+                <option value="visor_front">Osłona przednia</option>
+                <option value="visor_side">Osłona boczna</option>
+            </optgroup>
+            <optgroup label="Kabina">
+                <option value="onboard_computer">Komputer pokładowy</option>
+                <option value="seat_adjust">Regulacja fotela</option>
+                <option value="leave_seat">Wstań z fotela</option>
+                <option value="map">Mapa</option>
+            </optgroup>
+            <optgroup label="Kamery">
+                <option value="camera_cycle">Następna kamera</option>
+                <option value="camera_driver">Kamera kierowcy</option>
+                <option value="camera_outside">Kamera zewnętrzna</option>
+                <option value="camera_mirror">Lusterko pasażerów</option>
+                <option value="dashboard_zoom">Zbliżenie deski</option>
+            </optgroup>
+            <optgroup label="Sprzedaj bilet">
+                <option value="sell_ticket">Sprzedaj bilet</option>
+            </optgroup>
+            <optgroup label="Szybki start">
+                <option value="quick_start">Szybki start</option>
+            </optgroup>
+            <optgroup label="Przystanek">
+                <option value="bus_stop">Przystanek</option>
+            </optgroup>
+            <optgroup label="Asystent przystanku">
+                <option value="stop_assistant">Asystent przystanku</option>
+            </optgroup>
+            <optgroup label="Koniec kursu">
+                <option value="end_of_route">Koniec kursu</option>
+            </optgroup>
+            <optgroup label="Światła i wycieraczki">
+                <option value="auto_weather">Światła i wycieraczki</option>
+            </optgroup>
+        </sdpi-select>
+    </sdpi-item>
+    <sdpi-item label="Nazwa">
+        <sdpi-checkbox setting="ShowLabel" label="Pokaż nazwę na klawiszu"></sdpi-checkbox>
+    </sdpi-item>
+    <sdpi-item label="Własna nazwa">
+        <sdpi-textfield setting="Label" placeholder="(nazwa przycisku)"></sdpi-textfield>
+    </sdpi-item>
+</body>
+
+</html>

@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="pl">
+
+<head>
+    <title>Wskaźniki i ostrzeżenia</title>
+    <meta charset="utf-8" />
+    <script src="sdpi-components.js"></script>
+</head>
+
+<body>
+    <!-- Plik tworzy scripts/generate-ui.ts, nie edytuj go ręcznie. -->
+    <sdpi-item label="Przycisk">
+        <sdpi-radio setting="Function" columns="2" default="ready">
+            <option value="ready">Gotowy do jazdy</option>
+            <option value="speed">Prędkość</option>
+            <option value="road_limit">Ograniczenie na drodze</option>
+            <option value="fuel">Paliwo / bateria</option>
+            <option value="temperature">Temperatura w środku</option>
+            <option value="stop_request">STOP pasażera</option>
+            <option value="passengers">Liczba pasażerów</option>
+        </sdpi-radio>
+    </sdpi-item>
+    <sdpi-item label="Miganie">
+        <sdpi-checkbox setting="Pulse" default="true" label="Migaj, gdy klawisz wymaga uwagi"></sdpi-checkbox>
+    </sdpi-item>
+    <sdpi-item label="Nazwa">
+        <sdpi-checkbox setting="ShowLabel" label="Pokaż nazwę na klawiszu"></sdpi-checkbox>
+    </sdpi-item>
+    <sdpi-item label="Własna nazwa">
+        <sdpi-textfield setting="Label" placeholder="(nazwa przycisku)"></sdpi-textfield>
+    </sdpi-item>
+</body>
+
+</html>

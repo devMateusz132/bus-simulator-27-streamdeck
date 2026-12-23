@@ -1,0 +1,11 @@
+node_modules/
+dist/
+vendor/
+
+# powstaje z npm run build
+*.sdPlugin/bin/
+*.sdPlugin/logs/
+
+# prywatne: kopie zapisów i profili, narzędzia badawcze i testy na żywej grze
+backup/
+dev/

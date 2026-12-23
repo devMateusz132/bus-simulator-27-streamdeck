@@ -1,0 +1,112 @@
+{
+	"$schema": "https://schemas.elgato.com/streamdeck/plugins/manifest.json",
+	"Name": "Bus Simulator 27 - Auto",
+	"Version": "0.4.1.0",
+	"Author": "Mateusz",
+	"Category": "Bus Simulator 27 - Auto",
+	"CategoryIcon": "imgs/plugin/category_icon",
+	"CodePath": "bin/plugin.js",
+	"Description": "Jeden klawisz, kilka czynności: szybki start, przystanek i koniec kursu w Bus Simulator 27. Wymaga moda BS27StreamDeck w grze.",
+	"Icon": "imgs/plugin/marketplace",
+	"SDKVersion": 3,
+	"Software": {
+		"MinimumVersion": "7.1"
+	},
+	"OS": [
+		{
+			"Platform": "windows",
+			"MinimumVersion": "10"
+		}
+	],
+	"Nodejs": {
+		"Version": "24"
+	},
+	"UUID": "com.mateusz.bus-simulator-27-auto",
+	"Actions": [
+		{
+			"Name": "Szybki start",
+			"UUID": "com.mateusz.bus-simulator-27-auto.quick-start",
+			"Icon": "imgs/actionlist/quick-start",
+			"Tooltip": "Prąd i silnik jednym wciśnięciem. Drugie wszystko gasi.",
+			"PropertyInspectorPath": "ui/quick-start.html",
+			"Controllers": [
+				"Keypad"
+			],
+			"States": [
+				{
+					"Image": "imgs/keys/quick_start/off",
+					"TitleAlignment": "bottom",
+					"FontSize": 9
+				}
+			]
+		},
+		{
+			"Name": "Przystanek",
+			"UUID": "com.mateusz.bus-simulator-27-auto.bus-stop",
+			"Icon": "imgs/actionlist/bus-stop",
+			"Tooltip": "Hamulec, przyklęk i drzwi. Drugie wciśnięcie czeka na pasażerów, zamyka drzwi i zwalnia hamulec.",
+			"PropertyInspectorPath": "ui/bus-stop.html",
+			"Controllers": [
+				"Keypad"
+			],
+			"States": [
+				{
+					"Image": "imgs/keys/bus_stop/off",
+					"TitleAlignment": "bottom",
+					"FontSize": 9
+				}
+			]
+		},
+		{
+			"Name": "Asystent przystanku",
+			"UUID": "com.mateusz.bus-simulator-27-auto.stop-assistant",
+			"Icon": "imgs/actionlist/stop-assistant",
+			"Tooltip": "Pokazuje, co teraz zrobić na przystanku. Jedno wciśnięcie obsługuje cały przystanek, razem z biletami.",
+			"PropertyInspectorPath": "ui/stop-assistant.html",
+			"Controllers": [
+				"Keypad"
+			],
+			"States": [
+				{
+					"Image": "imgs/keys/stop_assistant/idle",
+					"TitleAlignment": "bottom",
+					"FontSize": 9
+				}
+			]
+		},
+		{
+			"Name": "Koniec kursu",
+			"UUID": "com.mateusz.bus-simulator-27-auto.end-of-route",
+			"Icon": "imgs/actionlist/end-of-route",
+			"Tooltip": "N, hamulec, światła, wycieraczki, silnik i zasilanie.",
+			"PropertyInspectorPath": "ui/end-of-route.html",
+			"Controllers": [
+				"Keypad"
+			],
+			"States": [
+				{
+					"Image": "imgs/keys/end_of_route/off",
+					"TitleAlignment": "bottom",
+					"FontSize": 9
+				}
+			]
+		},
+		{
+			"Name": "Światła i wycieraczki",
+			"UUID": "com.mateusz.bus-simulator-27-auto.auto-weather",
+			"Icon": "imgs/actionlist/auto-weather",
+			"Tooltip": "Ustawia światła i wycieraczki do pory dnia i deszczu.",
+			"PropertyInspectorPath": "ui/auto-weather.html",
+			"Controllers": [
+				"Keypad"
+			],
+			"States": [
+				{
+					"Image": "imgs/keys/auto_weather/off",
+					"TitleAlignment": "bottom",
+					"FontSize": 9
+				}
+			]
+		}
+	]
+}

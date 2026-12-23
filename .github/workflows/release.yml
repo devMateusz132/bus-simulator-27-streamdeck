@@ -1,0 +1,65 @@
+name: Wydanie
+
+# Nowa wersja:
+#   1. zmień version w package.json i VERSION w mod/BS27StreamDeck/Scripts/main.lua, uruchom npm run ui,
+#      dopisz sekcję w CHANGELOG.md,
+#   2. git tag -a v1.2.3 -m "Bus Simulator 27 na Stream Decku 1.2.3" && git push origin v1.2.3
+# Wersja z sufiksem (v1.3.0-beta.1) trafia na GitHub jako pre-release i nie zmienia oznaczenia "Latest".
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Publikacja
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Wersja
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          PROJECT="$(node -p "require('./package.json').version")"
+          MOD="$(grep -m1 '^local VERSION' mod/BS27StreamDeck/Scripts/main.lua | cut -d'"' -f2)"
+          if [ "$VERSION" != "$PROJECT" ] || [ "$VERSION" != "$MOD" ]; then
+            echo "Wersje się różnią: tag $VERSION, package.json $PROJECT, mod $MOD"; exit 1
+          fi
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+
+      - run: npm ci
+      - run: npm run check
+      - run: npm run build
+      - run: npm run validate
+
+      - name: Paczka
+        shell: pwsh
+        run: ./scripts/package.ps1
+
+      - name: Opis wydania z CHANGELOG.md
+        run: |
+          awk -v version="$VERSION" '
+            index($0, "## [" version "]") == 1 { found = 1; next }
+            found && /^## \[/ { exit }
+            found { print }
+          ' CHANGELOG.md > notes.md
+          if ! grep -q '[^[:space:]]' notes.md; then echo "Brak sekcji $VERSION w CHANGELOG.md."; exit 1; fi
+          printf '\n**Instalacja:** pobierz ZIP, rozpakuj, zamknij grę i uruchom `Zainstaluj.bat`.\n' >> notes.md
+
+      - name: Publikacja w GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          FILES=("dist/BusSim27-StreamDeck-$VERSION.zip" "dist/BusSim27-StreamDeck-$VERSION.zip.sha256")
+          if [[ "$VERSION" == *-* ]]; then FLAG=(--prerelease); else FLAG=(--latest); fi
+          gh release create "$GITHUB_REF_NAME" "${FILES[@]}" --title "Bus Simulator 27 na Stream Decku $VERSION" --notes-file notes.md "${FLAG[@]}"

@@ -1,0 +1,224 @@
+import { anyDoorOpen, engineOn, type FnDef, type Macro, type Snapshot, type StateValue } from "./catalog";
+import { game } from "./GameLink";
+
+/** Krok makra się nie udał: gra nie potwierdziła oczekiwanego stanu. */
+class StepFailed extends Error {}
+
+type State = Record<string, StateValue>;
+
+export interface MacroOptions {
+	/** Które drzwi otwiera przystanek. Pusta lista: wszystkie. */
+	doors: number[];
+	/** Czy odjazd czeka, aż pasażerowie wsiądą i wysiądą. */
+	waitForPassengers: boolean;
+	/** Cały przystanek po jednym wciśnięciu, razem z biletami i odjazdem. */
+	auto: boolean;
+}
+
+/** Tyle trzeba odczekać, żeby ponowne wciśnięcie zadziałało. Chroni przed przypadkowym podwójnym wciśnięciem. */
+const SKIP_GUARD_MS = 3000;
+const CANCEL_GUARD_MS = 1500;
+/** Najdłuższe czekanie na pasażerów, zanim makro się podda. */
+const PASSENGERS_MS = 180_000;
+/** Odstęp między kolejnymi próbami sprzedaży biletu. */
+const SELL_RETRY_MS = 4000;
+const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+function now(): Snapshot {
+	const snap = game.current;
+	if (!snap?.bus) throw new StepFailed("gracz nie siedzi w autobusie");
+	return snap;
+}
+
+/** Doprowadza do stanu: jeśli jeszcze go nie ma, wciska przycisk i czeka na potwierdzenie z gry. */
+async function ensure(done: (s: State) => boolean, cmd: string, ms: number): Promise<void> {
+	if (done(now().state)) return;
+	if (!(await game.send("press", cmd))) throw new StepFailed("gra nie działa");
+	if (!(await game.waitFor((snap) => !!snap?.bus && done(snap.state), ms))) throw new StepFailed(cmd);
+}
+
+/** Makra zmieniające hamulec, silnik i drzwi działają tylko na postoju. */
+function requireStandstill(): void {
+	if (now().state.speed !== 0) throw new StepFailed("autobus jedzie");
+}
+
+const setBrake = (on: boolean) => ensure((s) => s.parking_brake === on, "parking_brake", 2000);
+
+async function engineOff(): Promise<void> {
+	await ensure((s) => s.ignition === 0, "ignition", 6000);
+	await ensure((s) => s.power === 0, "power", 3000);
+}
+
+async function closeDoors(): Promise<void> {
+	const snap = now();
+	const open = [1, 2, 3, 4, 5].filter((n) => snap.state[`door${n}`] === true);
+	if (open.length === 0) return;
+	if (snap.available.door_all === true && snap.state.door_all === true) return ensure((s) => !anyDoorOpen(s), "door_all", 12000);
+	for (const n of open) await game.send("press", `door${n}`);
+	if (!(await game.waitFor((next) => !!next && !anyDoorOpen(next.state), 12000))) throw new StepFailed("drzwi");
+}
+
+async function openDoors(wanted: number[]): Promise<void> {
+	const snap = now();
+	const existing = Array.from({ length: Number(snap.available.doors ?? 0) }, (_, i) => i + 1);
+	const chosen = existing.filter((n) => wanted.includes(n));
+	// Autobus bez wybranych drzwi (np. dwoje drzwi, a wybrane trzecie): otwieramy wszystkie.
+	const list = chosen.length > 0 ? chosen : existing;
+	if (list.length === existing.length && snap.available.door_all === true) return ensure((s) => s.door_all === true, "door_all", 5000);
+	for (const n of list) if (snap.state[`door${n}`] !== true) await game.send("press", `door${n}`);
+	if (!(await game.waitFor((next) => !!next && list.every((n) => next.state[`door${n}`] === true), 5000))) throw new StepFailed("drzwi");
+}
+
+/**
+ * Czeka na spokój przy drzwiach. W automacie sprzedaje przy tym bilety i wysuwa rampę dla wózka.
+ * "done": można odjeżdżać, "interrupted": użytkownik wcisnął klawisz ponownie, "taken-over": sam zamknął drzwi albo ruszył.
+ */
+async function waitForPassengers(auto: boolean): Promise<"done" | "interrupted" | "taken-over"> {
+	waitingSince = Date.now();
+	changed();
+	let lastSell = 0, rampTried = false;
+	try {
+		for (let calm = 0; calm < (auto ? 6 : 3); ) {
+			if (interrupted) return "interrupted";
+			if (Date.now() - waitingSince > PASSENGERS_MS) throw new StepFailed("pasażerowie");
+			await sleep(250);
+			const { state, available } = now();
+			if (!anyDoorOpen(state) || state.speed !== 0) return "taken-over";
+			if (auto && state.ticket && Date.now() - lastSell > SELL_RETRY_MS) {
+				lastSell = Date.now();
+				await game.send("press", "sell_ticket");
+			}
+			if (auto && state.wheelchair === true && available.ramp === true && state.ramp === 0 && !rampTried) {
+				rampTried = true;
+				await ensure((s) => s.ramp === 3, "ramp", 12000).catch(() => undefined);
+			}
+			calm = Number(state.waiting) > 0 || state.ticket ? 0 : calm + 1;
+		}
+		return "done";
+	} finally {
+		waitingSince = undefined;
+		changed();
+	}
+}
+
+/** Rampa, drzwi, podniesienie i dopiero na końcu hamulec. */
+async function depart(auto: boolean): Promise<void> {
+	if (now().state.ramp !== 0) await ensure((s) => s.ramp === 0, "ramp", 12000);
+	for (let attempt = 1; ; attempt++) {
+		try {
+			await closeDoors();
+			break;
+		} catch (e) {
+			// Ktoś stanął w drzwiach: chwila przerwy i jeszcze raz.
+			if (attempt === 3) throw e;
+			await sleep(2000);
+		}
+	}
+	await ensure((s) => s.kneel !== true, "kneel", 5000);
+	// Gra trzyma hamulec, dopóki autobus się nie podniesie.
+	if (!(await game.waitFor((snap) => snap?.state.raised === true, 8000))) throw new StepFailed("podnoszenie");
+	// Na biegu autobus mógłby sam się potoczyć, więc automat zostawia wtedy hamulec kierowcy.
+	if (auto && now().state.gear !== 0) return;
+	await setBrake(false);
+}
+
+const MACROS: Record<Macro, (options: MacroOptions) => Promise<void>> = {
+	/** Prąd i silnik jednym wciśnięciem, drugie wszystko gasi. */
+	async quick_start() {
+		if (engineOn(now().state)) {
+			requireStandstill();
+			return engineOff();
+		}
+		// Silnik może jeszcze gasnąć po poprzednim wciśnięciu.
+		if (!(await game.waitFor((snap) => snap?.state.ignition === 0, 5000))) throw new StepFailed("silnik gaśnie");
+		await ensure((s) => Number(s.power) > 0, "power", 3000);
+		await ensure((s) => s.ignition === 3, "engine_quick", 1500).catch(() => ensure((s) => s.ignition === 3, "ignition", 9000));
+	},
+
+	async bus_stop(options) {
+		requireStandstill();
+		const { state, available } = now();
+		if (anyDoorOpen(state) || state.kneel === true) {
+			const wait = options.waitForPassengers && anyDoorOpen(state) && state.logged_in === true;
+			if (wait && (await waitForPassengers(options.auto)) === "taken-over") return;
+			return depart(false);
+		}
+		// Drzwi już zamknięte: zostaje tylko odjazd.
+		if (state.trip === 3) return setBrake(false);
+
+		await setBrake(true);
+		if (available.kneel === true) await ensure((s) => s.kneel === true, "kneel", 5000);
+		await openDoors(options.doors);
+
+		// Dalej tylko automat i tylko na przystanku trasy: gdzie indziej nie byłoby na kogo czekać i drzwi zamknęłyby się od razu.
+		if (!options.auto || !(await game.waitFor((snap) => snap?.state.trip === 2, 3000))) return;
+		automatic = true;
+		changed();
+		if ((await waitForPassengers(true)) === "done") await depart(true);
+	},
+
+	async end_of_route() {
+		requireStandstill();
+		await setBrake(true);
+		await ensure((s) => s.gear === 0, "gear_n", 2000);
+		await ensure((s) => s.main_light === 0, "main_light_off", 2000);
+		for (const light of ["high_beam", "warning_lights", "indicator_left", "indicator_right", "cabin_light", "cashier_light", "passenger_light"]) {
+			await ensure((s) => s[light] !== true, light, 2000);
+		}
+		await ensure((s) => s.wipers === 0, "wipers_0", 2000);
+		await engineOff();
+	},
+
+	/** Jedyne makro dozwolone w czasie jazdy. */
+	async auto_weather() {
+		const { state } = now();
+		const lights = Number(state.want_lights ?? 0), wipers = Number(state.want_wipers ?? 0);
+		await ensure((s) => s.main_light === lights, lights === 2 ? "main_light_on" : "main_light_off", 2000);
+		await ensure((s) => s.wipers === wipers, `wipers_${wipers}`, 2000);
+	}
+};
+
+let running: Macro | undefined;
+/** Trwa obsługa całego przystanku po jednym wciśnięciu. */
+let automatic = false;
+/** Użytkownik wcisnął klawisz ponownie w trakcie czekania. */
+let interrupted = false;
+/** Od kiedy makro czeka na pasażerów (undefined: nie czeka). */
+let waitingSince: number | undefined;
+const listeners = new Set<() => void>();
+const changed = () => listeners.forEach((l) => l());
+
+export const isRunning = (def: FnDef): boolean => def.macro !== undefined && def.macro === running;
+/** Makro pracuje, ale tylko czeka na pasażerów. */
+export const isWaiting = (def: FnDef): boolean => isRunning(def) && waitingSince !== undefined;
+export const isAutomatic = (): boolean => automatic;
+export const onMacroChange = (listener: () => void): (() => void) => {
+	listeners.add(listener);
+	return () => listeners.delete(listener);
+};
+
+/**
+ * Zwraca opis błędu albo undefined, gdy wszystko się udało.
+ * Ponowne wciśnięcie w czasie czekania na pasażerów: automat się wyłącza i zostawia otwarte drzwi,
+ * a zwykły odjazd rusza od razu. W innych momentach jest pomijane.
+ */
+export async function runMacro(macro: Macro, options: MacroOptions): Promise<string | undefined> {
+	if (running) {
+		const guard = automatic ? CANCEL_GUARD_MS : SKIP_GUARD_MS;
+		if (running === macro && waitingSince !== undefined && Date.now() - waitingSince >= guard) interrupted = true;
+		return undefined;
+	}
+	running = macro;
+	interrupted = false;
+	changed();
+	try {
+		await MACROS[macro](options);
+		return undefined;
+	} catch (e) {
+		return e instanceof Error ? e.message : String(e);
+	} finally {
+		running = undefined;
+		automatic = false;
+		changed();
+	}
+}

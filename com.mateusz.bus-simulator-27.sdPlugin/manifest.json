@@ -1,0 +1,333 @@
+{
+	"$schema": "https://schemas.elgato.com/streamdeck/plugins/manifest.json",
+	"Name": "Bus Simulator 27",
+	"Version": "0.4.1.0",
+	"Author": "Mateusz",
+	"Category": "Bus Simulator 27",
+	"CategoryIcon": "imgs/plugin/category_icon",
+	"CodePath": "bin/plugin.js",
+	"Description": "Wszystkie przyciski kokpitu Bus Simulator 27 z odczytem stanu na żywo. Wymaga moda BS27StreamDeck w grze.",
+	"Icon": "imgs/plugin/marketplace",
+	"SDKVersion": 3,
+	"Software": {
+		"MinimumVersion": "7.1"
+	},
+	"OS": [
+		{
+			"Platform": "windows",
+			"MinimumVersion": "10"
+		}
+	],
+	"Nodejs": {
+		"Version": "24"
+	},
+	"UUID": "com.mateusz.bus-simulator-27",
+	"Actions": [
+		{
+			"Name": "Drzwi",
+			"UUID": "com.mateusz.bus-simulator-27.doors",
+			"Icon": "imgs/actionlist/doors",
+			"Tooltip": "Drzwi 1-5 i wszystkie naraz.",
+			"PropertyInspectorPath": "ui/doors.html",
+			"Controllers": [
+				"Keypad"
+			],
+			"States": [
+				{
+					"Image": "imgs/keys/door1/off",
+					"TitleAlignment": "bottom",
+					"FontSize": 9
+				}
+			]
+		},
+		{
+			"Name": "Blokady drzwi",
+			"UUID": "com.mateusz.bus-simulator-27.door-locks",
+			"Icon": "imgs/actionlist/door-locks",
+			"Tooltip": "Blokuje zamknięte drzwi przed pasażerami.",
+			"PropertyInspectorPath": "ui/door-locks.html",
+			"Controllers": [
+				"Keypad"
+			],
+			"States": [
+				{
+					"Image": "imgs/keys/door_lock1/off",
+					"TitleAlignment": "bottom",
+					"FontSize": 9
+				}
+			]
+		},
+		{
+			"Name": "Przyklęk i rampa",
+			"UUID": "com.mateusz.bus-simulator-27.passengers",
+			"Icon": "imgs/actionlist/passengers",
+			"Tooltip": "Przyklęk i rampa dla wózków.",
+			"PropertyInspectorPath": "ui/passengers.html",
+			"Controllers": [
+				"Keypad"
+			],
+			"States": [
+				{
+					"Image": "imgs/keys/kneel/off",
+					"TitleAlignment": "bottom",
+					"FontSize": 9
+				}
+			]
+		},
+		{
+			"Name": "Światła zewnętrzne",
+			"UUID": "com.mateusz.bus-simulator-27.headlights",
+			"Icon": "imgs/actionlist/headlights",
+			"Tooltip": "Przełącznik świateł, postojowe, mijania i drogowe.",
+			"PropertyInspectorPath": "ui/headlights.html",
+			"Controllers": [
+				"Keypad"
+			],
+			"States": [
+				{
+					"Image": "imgs/keys/main_light_cycle/s0",
+					"TitleAlignment": "bottom",
+					"FontSize": 9
+				}
+			]
+		},
+		{
+			"Name": "Kierunkowskazy i awaryjne",
+			"UUID": "com.mateusz.bus-simulator-27.indicators",
+			"Icon": "imgs/actionlist/indicators",
+			"Tooltip": "Migają równo z lampami autobusu.",
+			"PropertyInspectorPath": "ui/indicators.html",
+			"Controllers": [
+				"Keypad"
+			],
+			"States": [
+				{
+					"Image": "imgs/keys/indicator_left/off",
+					"TitleAlignment": "bottom",
+					"FontSize": 9
+				}
+			]
+		},
+		{
+			"Name": "Światła wewnętrzne",
+			"UUID": "com.mateusz.bus-simulator-27.interior-lights",
+			"Icon": "imgs/actionlist/interior-lights",
+			"Tooltip": "Kabina, kasa, pasażerowie i deska.",
+			"PropertyInspectorPath": "ui/interior-lights.html",
+			"Controllers": [
+				"Keypad"
+			],
+			"States": [
+				{
+					"Image": "imgs/keys/cabin_light/off",
+					"TitleAlignment": "bottom",
+					"FontSize": 9
+				}
+			]
+		},
+		{
+			"Name": "Zasilanie i silnik",
+			"UUID": "com.mateusz.bus-simulator-27.engine",
+			"Icon": "imgs/actionlist/engine",
+			"Tooltip": "Prąd, silnik i ładowanie.",
+			"PropertyInspectorPath": "ui/engine.html",
+			"Controllers": [
+				"Keypad"
+			],
+			"States": [
+				{
+					"Image": "imgs/keys/ignition/off",
+					"TitleAlignment": "bottom",
+					"FontSize": 9
+				}
+			]
+		},
+		{
+			"Name": "Biegi",
+			"UUID": "com.mateusz.bus-simulator-27.gears",
+			"Icon": "imgs/actionlist/gears",
+			"Tooltip": "D / N / R oraz bieg wyżej i niżej.",
+			"PropertyInspectorPath": "ui/gears.html",
+			"Controllers": [
+				"Keypad"
+			],
+			"States": [
+				{
+					"Image": "imgs/keys/gear_d/off",
+					"TitleAlignment": "bottom",
+					"FontSize": 9
+				}
+			]
+		},
+		{
+			"Name": "Hamulce i ogranicznik",
+			"UUID": "com.mateusz.bus-simulator-27.brakes",
+			"Icon": "imgs/actionlist/brakes",
+			"Tooltip": "Hamulec postojowy, ogranicznik prędkości i retarder.",
+			"PropertyInspectorPath": "ui/brakes.html",
+			"Controllers": [
+				"Keypad"
+			],
+			"States": [
+				{
+					"Image": "imgs/keys/parking_brake/off",
+					"TitleAlignment": "bottom",
+					"FontSize": 9
+				}
+			]
+		},
+		{
+			"Name": "Wycieraczki",
+			"UUID": "com.mateusz.bus-simulator-27.wipers",
+			"Icon": "imgs/actionlist/wipers",
+			"Tooltip": "Przełącznik albo wybrany bieg wycieraczek.",
+			"PropertyInspectorPath": "ui/wipers.html",
+			"Controllers": [
+				"Keypad"
+			],
+			"States": [
+				{
+					"Image": "imgs/keys/wipers_cycle/s0",
+					"TitleAlignment": "bottom",
+					"FontSize": 9
+				}
+			]
+		},
+		{
+			"Name": "Klimat, szyba i osłony",
+			"UUID": "com.mateusz.bus-simulator-27.climate",
+			"Icon": "imgs/actionlist/climate",
+			"Tooltip": "Klimatyzacja, ogrzewanie, szyba kierowcy i osłony przeciwsłoneczne.",
+			"PropertyInspectorPath": "ui/climate.html",
+			"Controllers": [
+				"Keypad"
+			],
+			"States": [
+				{
+					"Image": "imgs/keys/air_condition/off",
+					"TitleAlignment": "bottom",
+					"FontSize": 9
+				}
+			]
+		},
+		{
+			"Name": "Kabina",
+			"UUID": "com.mateusz.bus-simulator-27.cabin",
+			"Icon": "imgs/actionlist/cabin",
+			"Tooltip": "Klakson, komputer pokładowy, fotel i mapa.",
+			"PropertyInspectorPath": "ui/cabin.html",
+			"Controllers": [
+				"Keypad"
+			],
+			"States": [
+				{
+					"Image": "imgs/keys/horn/off",
+					"TitleAlignment": "bottom",
+					"FontSize": 9
+				}
+			]
+		},
+		{
+			"Name": "Kamery",
+			"UUID": "com.mateusz.bus-simulator-27.cameras",
+			"Icon": "imgs/actionlist/cameras",
+			"Tooltip": "Kamera kierowcy, zewnętrzna, lusterko i zbliżenie deski.",
+			"PropertyInspectorPath": "ui/cameras.html",
+			"Controllers": [
+				"Keypad"
+			],
+			"States": [
+				{
+					"Image": "imgs/keys/camera_cycle/idle",
+					"TitleAlignment": "bottom",
+					"FontSize": 9
+				}
+			]
+		},
+		{
+			"Name": "Wskaźniki i ostrzeżenia",
+			"UUID": "com.mateusz.bus-simulator-27.info",
+			"Icon": "imgs/actionlist/info",
+			"Tooltip": "Gotowość do jazdy, prędkość, ograniczenie, paliwo, temperatura, STOP i liczba pasażerów.",
+			"PropertyInspectorPath": "ui/info.html",
+			"Controllers": [
+				"Keypad"
+			],
+			"States": [
+				{
+					"Image": "imgs/keys/ready/ready",
+					"TitleAlignment": "bottom",
+					"FontSize": 18
+				}
+			]
+		},
+		{
+			"Name": "Następny przystanek",
+			"UUID": "com.mateusz.bus-simulator-27.next-stop",
+			"Icon": "imgs/actionlist/next-stop",
+			"Tooltip": "Nazwa i godzina następnego przystanku na linii.",
+			"PropertyInspectorPath": "ui/next-stop.html",
+			"Controllers": [
+				"Keypad"
+			],
+			"States": [
+				{
+					"Image": "imgs/keys/next_stop/off",
+					"TitleAlignment": "bottom",
+					"FontSize": 10
+				}
+			]
+		},
+		{
+			"Name": "Punktualność",
+			"UUID": "com.mateusz.bus-simulator-27.punctuality",
+			"Icon": "imgs/actionlist/punctuality",
+			"Tooltip": "Zapas albo spóźnienie na następnym przystanku, takie samo jak w grze. Czerwony oznacza spóźnienie.",
+			"PropertyInspectorPath": "ui/punctuality.html",
+			"Controllers": [
+				"Keypad"
+			],
+			"States": [
+				{
+					"Image": "imgs/keys/punctuality/off",
+					"TitleAlignment": "bottom",
+					"FontSize": 13
+				}
+			]
+		},
+		{
+			"Name": "Sprzedaj bilet",
+			"UUID": "com.mateusz.bus-simulator-27.ticket",
+			"Icon": "imgs/actionlist/ticket",
+			"Tooltip": "Miga, gdy pasażer chce bilet. Jedno wciśnięcie sprzedaje dokładnie ten, o który prosi.",
+			"PropertyInspectorPath": "ui/ticket.html",
+			"Controllers": [
+				"Keypad"
+			],
+			"States": [
+				{
+					"Image": "imgs/keys/sell_ticket/off",
+					"TitleAlignment": "bottom",
+					"FontSize": 11
+				}
+			]
+		},
+		{
+			"Name": "Własny napis",
+			"UUID": "com.mateusz.bus-simulator-27.led",
+			"Icon": "imgs/actionlist/led",
+			"Tooltip": "Twój tekst na wyświetlaczu autobusu. Drugie wciśnięcie przywraca nazwę linii.",
+			"PropertyInspectorPath": "ui/led.html",
+			"Controllers": [
+				"Keypad"
+			],
+			"States": [
+				{
+					"Image": "imgs/keys/led_text/off",
+					"TitleAlignment": "bottom",
+					"FontSize": 9
+				}
+			]
+		}
+	]
+}

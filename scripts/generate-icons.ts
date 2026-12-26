@@ -245,7 +245,7 @@ const VISUALS: Record<string, Draw> = {
 	passenger_light: vSide("bulb", "person"),
 	dashboard_light: vSide("bulb", "gauge"),
 
-	power: vFull("power"),
+	power: (s) => (s.variant === "half" ? upper("power", s.t, "1/2") : full("power", s.t)),
 	ignition: vFull("engine"),
 	charging: vFull("plug"),
 	gear_d: vText("D"),
@@ -319,8 +319,8 @@ for (const n of [0, 1, 2, 3]) {
 function stateOf(def: FnDef, variant: string): State {
 	if (variant === "na") return { variant, t: NA, on: false, i: -1 };
 	if (variant === "on" || variant === "ready" || variant === "ok") return { variant, t: ON[def.accent], on: true, i: -1 };
-	// Makro w trakcie pracy.
-	if (variant === "run" || variant === "ticket") return { variant, t: ON.amber, on: false, i: -1 };
+	// Makro w trakcie pracy albo stacyjka w połowie drogi.
+	if (variant === "run" || variant === "ticket" || variant === "half") return { variant, t: ON.amber, on: false, i: -1 };
 	// Makro czeka na pasażerów.
 	if (variant === "wait") return { variant, t: ON.orange, on: true, i: -1 };
 	if (variant === "off" || variant === "idle") return { variant, t: OFF, on: false, i: -1 };

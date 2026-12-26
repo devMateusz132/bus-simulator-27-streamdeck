@@ -143,7 +143,8 @@ export const CATALOG: FnDef[] = [
 	binary("dashboard_light", "Podświetlenie deski", "amber"),
 
 	// zasilanie i silnik
-	binary("power", "Zasilanie", "green", { on: [1, 2] }),
+	// Część autobusów ma stopień pośredni (1): świecą światła, ale silnik jeszcze nie odpali.
+	fn("power", "Zasilanie", "green", { variants: ["off", "half", "on"], pick: (s) => (s.power === 2 ? "on" : s.power === 1 ? "half" : "off") }),
 	binary("ignition", "Silnik start / stop", "green", { on: [1, 2, 3] }),
 	fn("charging", "Ładowanie / tankowanie", "green"),
 

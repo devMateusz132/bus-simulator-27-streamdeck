@@ -54,7 +54,9 @@ Aktualizacja wygląda tak samo.
 - **Na klawiszach jest „BRAK MODA”:** gra działa, ale mod się nie wczytał. Najczęściej po aktualizacji gry, wtedy sprawdź, czy jest nowsza wersja paczki.
 - **Sprzedaż biletów i własny napis** wymagają zalogowania w komputerze pokładowym.
 - **Multiplayer nie był testowany.** Używaj w grze solo.
-- **Jeszcze niesprawdzone w grze:** ładowanie, retarder, światła autobusu szkolnego, pasażer na wózku, piąte drzwi oraz opcja „Automat” w ustawieniach Przystanku. Jeśli coś nie działa, zgłoś to w [Issues](https://github.com/devMateusz132/bus-simulator-27-streamdeck/issues) i podaj model autobusu.
+- **Na klawiszu Zasilanie jest „1/2”:** wciśnij go jeszcze raz. Niektóre autobusy, np. Ebusco, włączają najpierw same światła, a dopiero potem pełny prąd.
+- **„Wszystkie drzwi” nie reagują:** poczekaj, aż drzwi staną. Gra pomija ten przycisk, dopóki są w ruchu.
+- **Jeszcze niesprawdzone w grze:** ładowanie, światła autobusu szkolnego, pasażer na wózku, piąte drzwi oraz opcja „Automat” w ustawieniach Przystanku. Jeśli coś nie działa, zgłoś to w [Issues](https://github.com/devMateusz132/bus-simulator-27-streamdeck/issues) i podaj model autobusu.
 
 ## Odinstalowanie
 

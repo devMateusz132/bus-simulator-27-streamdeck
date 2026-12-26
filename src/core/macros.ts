@@ -26,6 +26,8 @@ const AWAY_MS = 600_000;
 const GAME_SILENT_MS = 15_000;
 /** Odstęp między kolejnymi próbami sprzedaży biletu. */
 const SELL_RETRY_MS = 4000;
+/** Po takim czasie bez reakcji żadnych drzwi wciśnięcie uznajemy za pominięte. Zamykanie gra potwierdza po około 1,1 s. */
+const DOOR_REACTION_MS = 2500;
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 function now(): Snapshot {
@@ -34,11 +36,15 @@ function now(): Snapshot {
 	return snap;
 }
 
+/** W pauzie gra nie przyjmie wciśnięcia, więc makro czeka na powrót do jazdy. */
+async function unpaused(): Promise<void> {
+	if (now().state.paused === true && !(await game.waitFor((snap) => snap?.state.paused !== true, AWAY_MS))) throw new StepFailed("pauza");
+}
+
 /** Doprowadza do stanu: jeśli jeszcze go nie ma, wciska przycisk i czeka na potwierdzenie z gry. */
 async function ensure(done: (s: State) => boolean, cmd: string, ms: number): Promise<void> {
 	if (done(now().state)) return;
-	// W pauzie gra nie przyjmie wciśnięcia, więc makro czeka na powrót do jazdy.
-	if (now().state.paused === true && !(await game.waitFor((snap) => snap?.state.paused !== true, AWAY_MS))) throw new StepFailed("pauza");
+	await unpaused();
 	if (!(await game.send("press", cmd))) throw new StepFailed("gra nie działa");
 	if (!(await game.waitFor((snap) => !!snap?.bus && done(snap.state), ms))) throw new StepFailed(cmd);
 }
@@ -50,18 +56,50 @@ function requireStandstill(): void {
 
 const setBrake = (on: boolean) => ensure((s) => s.parking_brake === on, "parking_brake", 2000);
 
+/** Pełny prąd. Silnik reaguje na swój przycisk tylko na tym stopniu. */
+const FULL_POWER = 2;
+
+/**
+ * Przekręca stacyjkę do podanego stopnia. Przycisk zasilania przechodzi zawsze na następny:
+ * w jednych autobusach 0 -> 2 -> 0, w innych (np. Ebusco 3.0) 0 -> 1 (same światła) -> 2 -> 0.
+ */
+async function setPower(target: number): Promise<void> {
+	for (let i = 0; i < 3 && now().state.power !== target; i++) {
+		const before = now().state.power;
+		await ensure((s) => s.power !== before, "power", 3000);
+	}
+	if (now().state.power !== target) throw new StepFailed("power");
+}
+
 async function engineOff(): Promise<void> {
-	await ensure((s) => s.ignition === 0, "ignition", 6000);
-	await ensure((s) => s.power === 0, "power", 3000);
+	// Na niższym stopniu gra pomija przycisk silnika, wtedy gasi go dopiero odcięcie prądu.
+	if (now().state.power === FULL_POWER) await ensure((s) => s.ignition === 0, "ignition", 6000);
+	await setPower(0);
+	if (!(await game.waitFor((snap) => snap?.state.ignition === 0, 3000))) throw new StepFailed("silnik");
+}
+
+/**
+ * Wciska drzwi i czeka na skutek. Gra pomija wciśnięcie, dopóki drzwi są w ruchu (w długich autobusach około 3 s),
+ * więc gdy żadne nie zareagowały, próbuje jeszcze raz. Gdy choć jedne ruszyły, tylko czeka, żeby ich nie cofnąć.
+ */
+async function moveDoors(cmds: string[], done: (s: State) => boolean, ms: number): Promise<void> {
+	const flags = (s: State) => [1, 2, 3, 4, 5].map((n) => s[`door${n}`]).join();
+	const end = Date.now() + ms;
+	while (!done(now().state)) {
+		if (Date.now() >= end) throw new StepFailed("drzwi");
+		await unpaused();
+		const before = flags(now().state);
+		for (const cmd of cmds) if (!(await game.send("press", cmd))) throw new StepFailed("gra nie działa");
+		if (!(await game.waitFor((snap) => !!snap?.bus && flags(snap.state) !== before, DOOR_REACTION_MS))) continue;
+		if (!(await game.waitFor((snap) => !!snap?.bus && done(snap.state), Math.max(0, end - Date.now())))) throw new StepFailed("drzwi");
+	}
 }
 
 async function closeDoors(): Promise<void> {
-	const snap = now();
-	const open = [1, 2, 3, 4, 5].filter((n) => snap.state[`door${n}`] === true);
-	if (open.length === 0) return;
-	if (snap.available.door_all === true && snap.state.door_all === true) return ensure((s) => !anyDoorOpen(s), "door_all", 12000);
-	for (const n of open) await game.send("press", `door${n}`);
-	if (!(await game.waitFor((next) => !!next && !anyDoorOpen(next.state), 12000))) throw new StepFailed("drzwi");
+	const { state, available } = now();
+	const open = [1, 2, 3, 4, 5].filter((n) => state[`door${n}`] === true);
+	const all = available.door_all === true && state.door_all === true;
+	await moveDoors(all ? ["door_all"] : open.map((n) => `door${n}`), (s) => !anyDoorOpen(s), 12000);
 }
 
 async function openDoors(wanted: number[]): Promise<void> {
@@ -70,9 +108,9 @@ async function openDoors(wanted: number[]): Promise<void> {
 	const chosen = existing.filter((n) => wanted.includes(n));
 	// Autobus bez wybranych drzwi (np. dwoje drzwi, a wybrane trzecie): otwieramy wszystkie.
 	const list = chosen.length > 0 ? chosen : existing;
-	if (list.length === existing.length && snap.available.door_all === true) return ensure((s) => s.door_all === true, "door_all", 5000);
-	for (const n of list) if (snap.state[`door${n}`] !== true) await game.send("press", `door${n}`);
-	if (!(await game.waitFor((next) => !!next && list.every((n) => next.state[`door${n}`] === true), 5000))) throw new StepFailed("drzwi");
+	const all = list.length === existing.length && snap.available.door_all === true;
+	const closed = list.filter((n) => snap.state[`door${n}`] !== true).map((n) => `door${n}`);
+	await moveDoors(all ? ["door_all"] : closed, (s) => list.every((n) => s[`door${n}`] === true), 8000);
 }
 
 /**
@@ -152,7 +190,7 @@ const MACROS: Record<Macro, (options: MacroOptions) => Promise<void>> = {
 		}
 		// Silnik może jeszcze gasnąć po poprzednim wciśnięciu.
 		if (!(await game.waitFor((snap) => snap?.state.ignition === 0, 5000))) throw new StepFailed("silnik gaśnie");
-		await ensure((s) => Number(s.power) > 0, "power", 3000);
+		await setPower(FULL_POWER);
 		await ensure((s) => s.ignition === 3, "engine_quick", 1500).catch(() => ensure((s) => s.ignition === 3, "ignition", 9000));
 	},
 

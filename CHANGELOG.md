@@ -2,6 +2,20 @@
 
 Format oparty na [Keep a Changelog](https://keepachangelog.com/pl/1.1.0/), wersje według [Semantic Versioning](https://semver.org/lang/pl/).
 
+## [1.0.1] - 2026-12-26
+
+### Naprawiono
+- Szybki start i Koniec kursu w autobusach z trzystopniową stacyjką (np. Ebusco 3.0). Silnik odpalał się przy niepełnym zasilaniu i nie dało się go zgasić tym samym klawiszem.
+- Rozpoznawanie wyposażenia w 12 autobusach, m.in. Ebusco, Mercedes Citaro i eCitaro oraz BYD 18 m. Klawisze, których dany autobus nie ma, mogły być aktywne.
+- Przystanek wciśnięty, gdy drzwi są jeszcze w ruchu. Gra pomija wtedy przycisk drzwi i makro czekało kilkanaście sekund, teraz ponawia po 2,5 s.
+
+### Zmieniono
+- Klawisz Zasilanie pokazuje na żółto „1/2”, gdy działają światła, ale na silnik jest jeszcze za mało prądu.
+
+### Sprawdzone w grze
+- Przyciski i makra w kolejnych 10 autobusach: Ebusco 2 (12 i 18 m) i 3.0, BYD 12 i 18 m, Blue Bird Sigma oraz Enviro 100EV, 200, 500 i 500EV. Pierwszy raz także retarder i czwarte drzwi.
+- Rozpoznawanie wyposażenia sprawdzone na razie tylko poza grą, na nazwach wszystkich 70 autobusów.
+
 ## [1.0.0] - 2026-12-23
 
 Pierwsze wydanie.

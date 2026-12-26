@@ -9,7 +9,7 @@
 -- Przyciski mające klawisz w grze są wciskane przez jej własny system wejścia, więc zachowują
 -- dźwięki, animacje i blokady. Pozostałe wołają te same funkcje autobusu, z których korzysta kokpit.
 
-local VERSION = "1.0.0"
+local VERSION = "1.0.1"
 local TICK_MS = 50           -- odczyt poleceń i stanu
 local HEARTBEAT_S = 1.0      -- zapis stanu bez zmian
 local MAX_CMD_AGE_S = 5      -- starsze polecenia są ignorowane
@@ -259,27 +259,34 @@ end
 --- Pasażer wcisnął STOP (zeruje się po otwarciu drzwi i przy zmianie autobusu).
 local stopRequested = false
 
+--- Nazwa do porównywania: małe litery, bez spacji i łączników.
+local function plain(name) return (name:gsub("[%s_%-]", ""):lower()) end
+
+--- Autobusy, których dane nazywają się w grze inaczej niż sam autobus. Pozostałe mają obie nazwy takie same.
+local MODEL_ALIASES = {
+    byd18ebus = "byd18mebus",
+    ebusco12m = "ebusco212m", ebusco18m = "ebusco218m", ebusco30 = "ebusco3",
+    mercedescapacitygl = "mercedesbenzcapacity",
+    mercedescitaro = "mercedesbenzcitaro", mercedescitaroalt = "mercedesbenzcitaroalt",
+    mercedesecitaro = "mercedesbenzecitaro", mercedesecitarog = "mercedesbenzecitarog", mercedesecitarofuelcell = "mercedesbenzecitarofuelcell",
+    scaniairizari8 = "scaniairizar", thomassaftlinerc2 = "thomasc2",
+}
+local MODEL_RETRY_S = 5      -- ponowne szukanie danych modelu, gdy gra jeszcze ich nie wczytała
+
 --- Dane modelu (nazwa, wyposażenie) czytane raz na autobus.
 local modelCache = {}
 local function modelInfo(b)
     local key = b:GetFName():ToString()
-    if modelCache.key == key then return modelCache end
-    stopRequested, ledCustom = false, false
-    local info = { key = key, name = b:GetClass():GetFName():ToString():gsub("^BPP_Bus_", ""):gsub("_C$", ""):gsub("_", " ") }
-    local wanted = b:GetClass():GetFName():ToString():gsub("^BPP_Bus_", ""):gsub("_C$", ""):gsub("[%s_%-]", ""):lower()
-    local found, count
-    count = 0
+    local again = modelCache.key == key
+    if again and (modelCache.found or os.clock() < modelCache.retryAt) then return modelCache end
+    if not again then stopRequested, ledCustom = false, false end
+    local class = b:GetClass():GetFName():ToString():gsub("^BPP_Bus_", ""):gsub("_C$", "")
+    local info = { key = key, name = class:gsub("_", " ") }
+    local wanted = MODEL_ALIASES[plain(class)] or plain(class)
+    local found
     for _, m in ipairs(FindAllOf("BusModelDataAsset") or {}) do
-        local n = m:IsValid() and m:GetFName():ToString() or "Default__"
-        if not n:find("Default__", 1, true) then
-            count = count + 1
-            if n:gsub("^BusModel_", ""):gsub("[%s_%-]", ""):lower() == wanted then found = m break end
-            info.only = m
-        end
+        if m:IsValid() and plain(m:GetFName():ToString():gsub("^BusModel_", "")) == wanted then found = m break end
     end
-    -- Nazwa się nie zgadza, ale wczytany jest tylko jeden model: to musi być ten.
-    found = found or (count == 1 and info.only) or nil
-    info.only = nil
     if found then
         local minor = found.MinorComponents
         info.name = found.DisplayName:ToString()
@@ -293,8 +300,9 @@ local function modelInfo(b)
     local installed = {}
     b.BusConfigs.InstalledBinaryComponents:ForEach(function(_, e) installed[e:get()] = true end)
     info.limiter = installed[4] == true
+    info.found, info.retryAt = found ~= nil, os.clock() + MODEL_RETRY_S
     modelCache = info
-    log("autobus: " .. info.name .. (found and "" or " (bez danych modelu)"))
+    if found or not again then log("autobus: " .. info.name .. (found and "" or " (bez danych modelu)")) end
     return info
 end
 

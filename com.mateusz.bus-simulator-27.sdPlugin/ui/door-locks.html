@@ -124,6 +124,22 @@
             </optgroup>
         </sdpi-select>
     </sdpi-item>
+    <div id="animation" hidden>
+        <sdpi-item label="Animacja">
+            <sdpi-checkbox setting="Animate" default="true" label="Ruszaj ikoną zgodnie z grą"></sdpi-checkbox>
+        </sdpi-item>
+    </div>
+    <script>
+        const animated = ["door1","door2","door3","door4","door5","door_all","kneel","ramp","indicator_left","indicator_right","warning_lights","ignition","speed_limiter","horn","ready","speed","fuel","temperature","sell_ticket","bus_stop"];
+        const client = SDPIComponents.streamDeckClient;
+        const refresh = (settings) => {
+            const chosen = [settings.Function ?? "door_lock1", settings.LongFunction];
+            document.getElementById("animation").hidden = !chosen.some((id) => animated.includes(id));
+        };
+        client.didReceiveSettings.subscribe((ev) => refresh(ev.payload.settings));
+        const save = client.setSettings.bind(client);
+        client.setSettings = (settings) => (refresh(settings), save(settings));
+    </script>
     <sdpi-item label="Nazwa">
         <sdpi-checkbox setting="ShowLabel" label="Pokaż nazwę na klawiszu"></sdpi-checkbox>
     </sdpi-item>

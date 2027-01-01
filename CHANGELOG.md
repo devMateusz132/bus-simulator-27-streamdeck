@@ -2,6 +2,24 @@
 
 Format oparty na [Keep a Changelog](https://keepachangelog.com/pl/1.1.0/), wersje według [Semantic Versioning](https://semver.org/lang/pl/).
 
+## [1.0.2] - 2027-01-01
+
+### Naprawiono
+- Po sprzedaży biletu klawiszem d-pad na padzie i kierownicy mógł dalej sterować komputerem pokładowym. Mod sprzedaje teraz bilet bez przełączania ekranu komputera.
+
+### Dodano
+- Animowane klawisze: drzwi, przyklęk, rampa, silnik, kierunkowskazy, światła awaryjne, prędkość, ogranicznik, paliwo, temperatura, klakson, sprzedaż biletu, Przystanek i Gotowy do jazdy. Ruch trwa tyle, ile w grze.
+- Pole „Animacja” w ustawieniach tych klawiszy. Po odznaczeniu wraca zwykła ikona.
+
+### Zmieniono
+- Aktywny bieg N ma żółte tło zamiast zielonego.
+- Nowe ikony: drzwi, przyklęk, rampa, komputer pokładowy, ogranicznik prędkości i Wstań z fotela. Przyklęk opada teraz do krawężnika, a jego strzałka pokazuje, co zrobi wciśnięcie.
+- Wybrane światła, wycieraczki i retarder w pozycji OFF mają jasnoszare tło zamiast koloru włączonego klawisza.
+
+### Sprawdzone w grze
+- Ruch drzwi, przyklęku i rampy oraz sprzedaż biletów.
+- Pozostałe animacje sprawdzone na razie tylko na symulowanym autobusie.
+
 ## [1.0.1] - 2026-12-26
 
 ### Naprawiono

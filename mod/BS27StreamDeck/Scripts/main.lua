@@ -9,7 +9,7 @@
 -- Przyciski mające klawisz w grze są wciskane przez jej własny system wejścia, więc zachowują
 -- dźwięki, animacje i blokady. Pozostałe wołają te same funkcje autobusu, z których korzysta kokpit.
 
-local VERSION = "1.0.1"
+local VERSION = "1.0.2"
 local TICK_MS = 50           -- odczyt poleceń i stanu
 local HEARTBEAT_S = 1.0      -- zapis stanu bez zmian
 local MAX_CMD_AGE_S = 5      -- starsze polecenia są ignorowane
@@ -90,26 +90,87 @@ end
 
 local inject
 local selling = false
---- Ekran sprzedaży biletów (EBusOnboardComputerScreen::SellingTickets).
-local TICKET_SCREEN = 5
---- Sprzedaje bilet, o który prosi pasażer. Gra podaje kupującego dopiero na ekranie sprzedaży biletów,
---- a ten da się włączyć bez otwierania komputera. Otwarcie komputera to droga awaryjna.
+--- Ekrany komputera (EBusOnboardComputerScreen): logowanie, pulpit, sprzedaż biletów i jej potwierdzenie.
+local LOGIN_SCREEN, HOME_SCREEN, TICKET_SCREEN, CONFIRM_SCREEN = 1, 3, 5, 6
+
+--- Wpisuje ekran w dane komputera, bez przełączania obrazu. Zwraca, czy gra przyjęła wpis.
+local function writeScreen(c, n)
+    pcall(function() c.RequestedScreen = n end)
+    return c.RequestedScreen == n
+end
+
+local widgetLibrary
+--- Oddaje grze d-pad pada i kierownicy. Każdy przełączony ekran zaznacza swój przycisk, a zaznaczony
+--- przycisk przejmuje d-pad także przy zamkniętym komputerze.
+local function releaseGamepad(b)
+    if selling or not valid(b) or b.bIsBusComputerModeActive then return end
+    local screens, focused = 0, 0
+    for _, w in ipairs(FindAllOf("BusOnboardComputerScreenWidget") or {}) do
+        if w:IsValid() and not w:GetFullName():find("Default__", 1, true) then
+            screens = screens + 1
+            if w:HasFocusedDescendants() then focused = focused + 1 end
+        end
+    end
+    if focused > 0 then
+        if not valid(widgetLibrary) then widgetLibrary = StaticFindObject("/Script/UMG.Default__WidgetBlueprintLibrary") end
+        widgetLibrary:SetFocusToGameViewport()
+    end
+    log("bilet: ekranów " .. screens .. ", z d-padem " .. focused .. (focused > 0 and ", oddany grze" or ""))
+end
+
+--- Po sprzedaży wraca do ekranu sprzed niej, chyba że gracz sam już przeszedł na inny.
+--- switched: ekran był naprawdę przełączony, a nie tylko wpisany w dane komputera.
+local function leaveTicketScreen(b, before, opened, switched)
+    if not valid(b) then return end
+    local c = getComputer(b)
+    local closed = opened or not b.bIsBusComputerModeActive
+    if c and not switched then
+        if c.RequestedScreen == TICKET_SCREEN then writeScreen(c, before) end
+    elseif c and (c.RequestedScreen == TICKET_SCREEN or c.RequestedScreen == CONFIRM_SCREEN) then
+        local target = before
+        -- Ekrany przejściowe i sam ekran biletów nie są miejscem, do którego warto wracać przy zamkniętym komputerze.
+        if closed and before ~= LOGIN_SCREEN and before ~= 4 and before ~= 7 then target = HOME_SCREEN end
+        if target ~= c.RequestedScreen then c:RequestScreen(target) end
+    end
+    if opened and b.bIsBusComputerModeActive then inject("IA_BusOnboardComputer_Exit") end
+    -- Nowy ekran włącza się z opóźnieniem, a zamykanie komputera chwilę trwa, stąd dwie próby.
+    for _, ms in ipairs({ 300, 1500 }) do
+        ExecuteInGameThreadWithDelay(ms, function()
+            local ok, e = pcall(releaseGamepad, b)
+            if not ok then log("bilet, błąd zwalniania d-pada: " .. tostring(e)) end
+        end)
+    end
+end
+
+--- Sprzedaje bilet, o który prosi pasażer. Gra podaje kupującego dopiero na ekranie sprzedaży biletów.
+--- Najpierw wpisujemy ten ekran tylko w dane komputera, więc obraz się nie zmienia i d-pad zostaje w grze.
+--- Drogi awaryjne: przełączenie ekranu (po trzech próbach) i otwarcie komputera (po dziesięciu).
 local function sellTicket(b)
     if selling or not getComputer(b) or not ticketBuyer(b) then return end
+    local before = getComputer(b).RequestedScreen
     selling = true
-    local opened, tries = false, 0
+    local opened, switched, tries = false, false, 0
     local function finish(msg)
         selling = false
-        if opened and valid(b) and b.bIsBusComputerModeActive then inject("IA_BusOnboardComputer_Exit") end
         log("bilet: " .. msg)
+        local ok, e = pcall(leaveTicketScreen, b, before, opened, switched)
+        if not ok then log("bilet, błąd powrotu do ekranu: " .. tostring(e)) end
     end
+    local run
     local function step()
         if not valid(b) then selling = false return end
         local c = getComputer(b)
-        if not c or not ticketBuyer(b) then return finish(tries > 0 and "sprzedany za " .. tries .. ". razem, komputer otwierany: " .. tostring(opened) or "pasażer zrezygnował") end
+        if not c or not ticketBuyer(b) then return finish(tries > 0 and "sprzedany za " .. tries .. ". razem, ekran przełączany: " .. tostring(switched) .. ", komputer otwierany: " .. tostring(opened) or "pasażer zrezygnował") end
         tries = tries + 1
         if tries > 30 then return finish("nie udało się sprzedać, ekran " .. tostring(c.RequestedScreen)) end
-        if c.RequestedScreen ~= TICKET_SCREEN then c:RequestScreen(TICKET_SCREEN) end
+        if not switched and (tries > 3 or not writeScreen(c, TICKET_SCREEN)) then
+            switched = true
+            -- Bez cofnięcia wpisu gra uznałaby, że ten ekran już jest włączony.
+            writeScreen(c, before)
+            c:RequestScreen(TICKET_SCREEN)
+        elseif switched and c.RequestedScreen ~= TICKET_SCREEN then
+            c:RequestScreen(TICKET_SCREEN)
+        end
         c:UpdateNpcTicketBuyer()
         if valid(c.NpcTicketBuyer) then
             local t = c.RequestedTicket
@@ -117,16 +178,17 @@ local function sellTicket(b)
             c:SelectTicketDiscount(t.Discount)
             c:SelectTicketsQuantity(t.Quantity)
             if c.CanSellTicket and not c.WrongTicket then c:TryToSellTicket() end
-        elseif not opened and tries == 7 and not b.bIsBusComputerModeActive then
+        elseif not opened and tries == 10 and not b.bIsBusComputerModeActive then
             opened = true
             inject("IA_BusCameras_SwitchTo_BusComputer")
         end
-        ExecuteInGameThreadWithDelay(200, function()
-            local ok, e = pcall(step)
-            if not ok then selling = false log("bilet, błąd: " .. tostring(e)) end
-        end)
+        ExecuteInGameThreadWithDelay(200, run)
     end
-    step()
+    function run()
+        local ok, e = pcall(step)
+        if not ok then finish("błąd: " .. tostring(e)) end
+    end
+    run()
 end
 
 -- ------------------------------------------------------------------ akcje wejścia gry
@@ -456,12 +518,16 @@ local function readState(b)
 
     for i = 1, doors do
         s["door" .. i] = D:IsDoorOpenedOrOpening(i - 1)
+        -- Ruch drzwi do animacji: 1 otwierają się, -1 zamykają się, 0 stoją.
+        s["door_move" .. i] = D:IsDuringOpeningTransition(i - 1) and 1 or D:IsDuringClosingTransition(i - 1) and -1 or 0
         s["door_lock" .. i] = D:IsDoorLocked(i - 1)
     end
     s.door_all = D:AreAllDoorsOpenedOrOpening()
     s.kneel = b.KneelingComponent.bIsKneeling
     -- Podnoszenie trwa ponad sekundę i do jego końca gra nie pozwala zwolnić hamulca.
     s.raised = b.KneelingComponent.KneelingAlpha < 0.001
+    s.kneel_alpha = math.floor(b.KneelingComponent.KneelingAlpha * 100 + 0.5) / 100
+    s.selling = selling
     s.ramp = b.RampComponent.CurrentRampState
 
     s.main_light = L:GetMainLightState()

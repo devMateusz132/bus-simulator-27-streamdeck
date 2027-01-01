@@ -5,7 +5,7 @@
 import { copyFileSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { GROUPS, PLUGINS, allowsLongPress, fnsOfGroup, imagePath, variantsOf } from "../src/core/catalog.ts";
+import { CATALOG, GROUPS, PLUGINS, allowsLongPress, fnsOfGroup, imagePath, variantsOf } from "../src/core/catalog.ts";
 import type { Field, FnGroup, PluginId } from "../src/core/catalog.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -53,6 +53,30 @@ const FIELDS: Record<Field, string> = {
 `
 };
 
+/** Pole widać tylko wtedy, gdy wybrany przycisk (także pod długim wciśnięciem) ma animację. */
+function animation(group: FnGroup): string {
+	const fns = fnsOfGroup(group.id);
+	if (!fns.some((f) => f.animated || allowsLongPress(f))) return "";
+	const ids = CATALOG.filter((f) => f.animated).map((f) => f.id);
+	return `    <div id="animation" hidden>
+        <sdpi-item label="Animacja">
+            <sdpi-checkbox setting="Animate" default="true" label="Ruszaj ikoną zgodnie z grą"></sdpi-checkbox>
+        </sdpi-item>
+    </div>
+    <script>
+        const animated = ${JSON.stringify(ids)};
+        const client = SDPIComponents.streamDeckClient;
+        const refresh = (settings) => {
+            const chosen = [settings.Function ?? "${fns[0].id}", settings.LongFunction];
+            document.getElementById("animation").hidden = !chosen.some((id) => animated.includes(id));
+        };
+        client.didReceiveSettings.subscribe((ev) => refresh(ev.payload.settings));
+        const save = client.setSettings.bind(client);
+        client.setSettings = (settings) => (refresh(settings), save(settings));
+    </script>
+`;
+}
+
 function page(group: FnGroup): string {
 	const fns = fnsOfGroup(group.id);
 	const choice = fns.length < 2 ? "" : `    <sdpi-item label="Przycisk">
@@ -79,7 +103,7 @@ ${longOptions}        </sdpi-select>
 
 <body>
     <!-- Plik tworzy scripts/generate-ui.ts, nie edytuj go ręcznie. -->
-${choice}${fields}${long}    <sdpi-item label="Nazwa">
+${choice}${fields}${long}${animation(group)}    <sdpi-item label="Nazwa">
         <sdpi-checkbox setting="ShowLabel" label="Pokaż nazwę na klawiszu"></sdpi-checkbox>
     </sdpi-item>
     <sdpi-item label="Własna nazwa">

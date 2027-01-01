@@ -60,6 +60,8 @@ export interface FnDef {
 	minDoors?: number;
 	/** Miga razem z lampami autobusu, gdy jest włączone. */
 	blink?: boolean;
+	/** Klawisz ma animację (animations.ts), którą można wyłączyć w ustawieniach. */
+	animated?: boolean;
 	/** Tekst na dole klawisza. */
 	value?: (s: Record<string, StateValue>) => string;
 }
@@ -71,7 +73,7 @@ const MAIN_LIGHT = ["0", "P", "1"];
 const fn = (id: string, label: string, accent: Accent, rest: Partial<FnDef> = {}): FnDef => ({ id, label, cmd: id, accent, ...rest });
 const binary = (id: string, label: string, accent: Accent, rest: Partial<FnDef> = {}): FnDef => fn(id, label, accent, { state: id, ...rest });
 
-const doors = [1, 2, 3, 4, 5].map((n) => binary(`door${n}`, `Drzwi ${n}`, "red", { minDoors: n }));
+const doors = [1, 2, 3, 4, 5].map((n) => binary(`door${n}`, `Drzwi ${n}`, "red", { minDoors: n, animated: true }));
 const doorLocks = [1, 2, 3, 4, 5].map((n) => binary(`door_lock${n}`, `Blokada drzwi ${n}`, "amber", { minDoors: n }));
 
 type S = Record<string, StateValue>;
@@ -120,10 +122,10 @@ function timeText(seconds: number): string {
 export const CATALOG: FnDef[] = [
 	// drzwi i pasażerowie
 	...doors,
-	binary("door_all", "Wszystkie drzwi", "red", { needs: "door_all" }),
+	binary("door_all", "Wszystkie drzwi", "red", { needs: "door_all", animated: true }),
 	...doorLocks,
-	binary("kneel", "Przyklęk", "amber", { needs: "kneel" }),
-	binary("ramp", "Rampa dla wózków", "blue", { on: [1, 2, 3], needs: "ramp" }),
+	binary("kneel", "Przyklęk", "amber", { needs: "kneel", animated: true }),
+	binary("ramp", "Rampa dla wózków", "blue", { on: [1, 2, 3], needs: "ramp", animated: true }),
 
 	// światła zewnętrzne
 	fn("main_light_cycle", "Przełącznik świateł", "green", { state: "main_light", positions: MAIN_LIGHT }),
@@ -131,9 +133,9 @@ export const CATALOG: FnDef[] = [
 	fn("main_light_parking", "Światła postojowe", "green", { state: "main_light", on: [1] }),
 	fn("main_light_on", "Światła mijania", "green", { state: "main_light", on: [2] }),
 	binary("high_beam", "Światła drogowe", "blue"),
-	binary("indicator_left", "Kierunkowskaz lewy", "green", { blink: true }),
-	binary("indicator_right", "Kierunkowskaz prawy", "green", { blink: true }),
-	binary("warning_lights", "Światła awaryjne", "red", { blink: true }),
+	binary("indicator_left", "Kierunkowskaz lewy", "green", { blink: true, animated: true }),
+	binary("indicator_right", "Kierunkowskaz prawy", "green", { blink: true, animated: true }),
+	binary("warning_lights", "Światła awaryjne", "red", { blink: true, animated: true }),
 	binary("amber_lights", "Światła autobusu szkolnego", "amber", { needs: "amber_lights" }),
 
 	// światła wewnątrz
@@ -145,19 +147,19 @@ export const CATALOG: FnDef[] = [
 	// zasilanie i silnik
 	// Część autobusów ma stopień pośredni (1): świecą światła, ale silnik jeszcze nie odpali.
 	fn("power", "Zasilanie", "green", { variants: ["off", "half", "on"], pick: (s) => (s.power === 2 ? "on" : s.power === 1 ? "half" : "off") }),
-	binary("ignition", "Silnik start / stop", "green", { on: [1, 2, 3] }),
+	binary("ignition", "Silnik start / stop", "green", { on: [1, 2, 3], animated: true }),
 	fn("charging", "Ładowanie / tankowanie", "green"),
 
 	// biegi
 	fn("gear_d", "Bieg D", "green", { state: "gear", on: [1] }),
-	fn("gear_n", "Bieg N", "green", { state: "gear", on: [0] }),
+	fn("gear_n", "Bieg N", "amber", { state: "gear", on: [0] }),
 	fn("gear_r", "Bieg R", "red", { state: "gear", on: [2] }),
 	fn("gear_up", "Bieg wyżej", "white"),
 	fn("gear_down", "Bieg niżej", "white"),
 
 	// hamulce i prędkość
 	binary("parking_brake", "Hamulec postojowy", "red"),
-	binary("speed_limiter", "Ogranicznik prędkości", "green", { needs: "speed_limiter", value: (s) => String(s.speed_limit ?? "") }),
+	binary("speed_limiter", "Ogranicznik prędkości", "green", { animated: true, needs: "speed_limiter", value: (s) => String(s.speed_limit ?? "") }),
 	fn("retarder_cycle", "Retarder", "orange", { state: "retarder", positions: RETARDER, needs: "retarder" }),
 	...RETARDER.map((n) => fn(`retarder_${n}`, n === "0" ? "Retarder wyłączony" : `Retarder stopień ${n}`, "orange", { state: "retarder", on: [Number(n)], needs: "retarder" })),
 
@@ -173,7 +175,7 @@ export const CATALOG: FnDef[] = [
 	binary("visor_side", "Osłona boczna", "green", { needs: "visor_side" }),
 
 	// kabina
-	binary("horn", "Klakson", "amber", { hold: true }),
+	binary("horn", "Klakson", "amber", { hold: true, animated: true }),
 	binary("onboard_computer", "Komputer pokładowy", "green"),
 	binary("seat_adjust", "Regulacja fotela", "green"),
 	fn("seat_up", "Fotel w górę", "white", { hold: true }),
@@ -192,17 +194,17 @@ export const CATALOG: FnDef[] = [
 
 	// wskaźniki
 	fn("ready", "Gotowy do jazdy", "green", {
-		gauge: true, variants: ["ready", "engine", "door", "ramp", "kneel", "brake"], pick: departureProblem
+		animated: true, gauge: true, variants: ["ready", "engine", "door", "ramp", "kneel", "brake"], pick: departureProblem
 	}),
-	fn("speed", "Prędkość", "red", { gauge: true, variants: ["off", "on"], pick: speeding, value: (s) => String(s.speed ?? "") }),
+	fn("speed", "Prędkość", "red", { animated: true, gauge: true, variants: ["off", "on"], pick: speeding, value: (s) => String(s.speed ?? "") }),
 	fn("road_limit", "Ograniczenie na drodze", "red", {
 		gauge: true, variants: ["off", "on"], pick: speeding, value: (s) => (Number(s.road_limit) > 0 ? String(s.road_limit) : "-")
 	}),
 	fn("fuel", "Paliwo / bateria", "red", {
-		gauge: true, variants: ["off", "on"], pick: (s) => (Number(s.fuel) < 15 ? "on" : "off"), value: (s) => `${s.fuel ?? "?"}%`
+		animated: true, gauge: true, variants: ["off", "on"], pick: (s) => (Number(s.fuel) < 15 ? "on" : "off"), value: (s) => `${s.fuel ?? "?"}%`
 	}),
 	fn("temperature", "Temperatura w środku", "green", {
-		gauge: true, variants: ["off"], pick: () => "off", value: (s) => `${s.temperature ?? "?"}°`
+		animated: true, gauge: true, variants: ["off"], pick: () => "off", value: (s) => `${s.temperature ?? "?"}°`
 	}),
 	fn("stop_request", "STOP pasażera", "red", { gauge: true, state: "stop_request", pulse: blinkOn }),
 	fn("passengers", "Liczba pasażerów", "amber", {
@@ -218,12 +220,12 @@ export const CATALOG: FnDef[] = [
 		gauge: true, variants: ["off", "ok", "late"], pick: (s) => (!hasSchedule(s) ? "off" : Number(s.seconds_left) < 0 ? "late" : "ok"),
 		value: (s) => (hasSchedule(s) ? timeText(Number(s.seconds_left)) : "-")
 	}),
-	fn("sell_ticket", "Sprzedaj bilet", "amber", { variants: ["off", "on"], pick: (s) => (s.ticket ? "on" : "off"), pulse: blinkOn, value: ticketText }),
+	fn("sell_ticket", "Sprzedaj bilet", "amber", { animated: true, variants: ["off", "on"], pick: (s) => (s.ticket ? "on" : "off"), pulse: blinkOn, value: ticketText }),
 	fn("led_text", "Własny napis", "amber", { led: true, state: "led_custom", value: (s) => wrap(String(s.led ?? "")) }),
 
 	// kilka rzeczy naraz
 	fn("quick_start", "Szybki start", "green", { macro: "quick_start", variants: ["off", "on", "run"], pick: (s) => (engineOn(s) ? "on" : "off") }),
-	fn("bus_stop", "Przystanek", "red", { macro: "bus_stop", variants: ["off", "on", "run", "wait", "ticket"], pick: (s) => (anyDoorOpen(s) || s.kneel === true ? "on" : "off") }),
+	fn("bus_stop", "Przystanek", "red", { animated: true, macro: "bus_stop", variants: ["off", "on", "run", "wait", "ticket"], pick: (s) => (anyDoorOpen(s) || s.kneel === true ? "on" : "off") }),
 	fn("end_of_route", "Koniec kursu", "white", { macro: "end_of_route", variants: ["off", "on", "run"], pick: (s) => (s.power === 0 && s.parking_brake === true ? "on" : "off") }),
 	fn("auto_weather", "Światła i wycieraczki", "green", {
 		macro: "auto_weather", variants: ["off", "on", "run"], pick: (s) => (s.main_light === s.want_lights && s.wipers === s.want_wipers ? "on" : "off")

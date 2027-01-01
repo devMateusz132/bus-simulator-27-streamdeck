@@ -47,6 +47,8 @@ Aktualizacja wygląda tak samo.
 
 **Długie wciśnięcie:** każdy zwykły przycisk może mieć drugą funkcję pod przytrzymaniem przez pół sekundy. Wybierasz ją w ustawieniach klawisza, a na klawiszu widać ją jako mały kafelek w rogu.
 
+**Animacje:** drzwi, przyklęk, rampa i kilka innych klawiszy rusza się razem z autobusem. Wyłączysz to polem „Animacja” w ustawieniach klawisza.
+
 ## Dobrze wiedzieć
 
 - **Klawisze są wyszarzone:** wsiądź za kierownicę. Bez tego mod nie ma czego odczytać.

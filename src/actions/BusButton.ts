@@ -9,14 +9,18 @@ import streamDeck, {
 } from "@elgato/streamdeck";
 import type { JsonObject } from "@elgato/utils";
 import { PLUGINS, allowsLongPress, findFn, fnsOfGroup, imagePath, isAvailable, isBlocked, resolve, type FnDef, type FnGroup, type Snapshot } from "../core/catalog";
-import { dualImage } from "../core/dualImage";
+import { animate } from "../core/animations";
+import { dualImage, frameImage, type Drawn } from "../core/dualImage";
 import { game } from "../core/GameLink";
 import { isRunning, isWaiting, onMacroChange, runMacro, type MacroOptions } from "../core/macros";
+import { onFrame } from "../core/motion";
 
 /** Od tylu ms wciśnięcie jest długie. */
 const LONG_PRESS_MS = 500;
 /** Połowa okresu migania klawiszy, które wymagają uwagi. */
 const PULSE_MS = 500;
+/** Najmniejszy odstęp między klatkami animacji. Stream Deck przyjmuje około 10 obrazków na sekundę. */
+const MIN_FRAME_MS = 90;
 
 type Settings = JsonObject & {
 	Function?: string;
@@ -32,6 +36,8 @@ type Settings = JsonObject & {
 	Auto?: boolean;
 	/** Miganie, gdy klawisz wymaga uwagi (domyślnie tak). */
 	Pulse?: boolean;
+	/** Animacja, gdy coś się rusza (domyślnie tak). */
+	Animate?: boolean;
 	/** Tekst na wyświetlacz autobusu. */
 	LedText?: string;
 };
@@ -47,6 +53,9 @@ interface Key {
 	settings: Settings;
 	image?: string;
 	title?: string;
+	/** Kiedy wysłano ostatni obrazek i klatka, która czeka na swoją kolej. */
+	sentAt: number;
+	late?: ReturnType<typeof setTimeout>;
 	unsubscribe: () => void;
 }
 
@@ -75,12 +84,19 @@ export class BusButton extends SingletonAction<Settings> {
 		this.keys.get(id)?.unsubscribe();
 		const stopGame = game.subscribe((snap) => this.render(key, snap));
 		const stopMacro = onMacroChange(() => this.render(key, game.current));
+		const stopFrames = onFrame(() => {
+			const def = this.fnOf(key.settings);
+			if (def.animated || this.longOf(key.settings, def)?.animated) this.render(key, game.current);
+		});
 		const key: Key = {
 			action: ev.action,
 			settings: ev.payload.settings,
+			sentAt: 0,
 			unsubscribe: () => {
 				stopGame();
 				stopMacro();
+				stopFrames();
+				clearTimeout(key.late);
 			}
 		};
 		this.keys.set(id, key);
@@ -193,11 +209,28 @@ export class BusButton extends SingletonAction<Settings> {
 			const dark = Math.floor(Date.now() / PULSE_MS) % 2 === 1;
 			return (dark && key.settings.Pulse !== false && f.pulse?.(shown)) || shown;
 		};
-		const image = long ? dualImage(def, variant(def), long, variant(long)) : imagePath(def, variant(def));
-		const title = [key.settings.ShowLabel ? key.settings.Label || def.label : "", snap ? resolve(def, snap).value : game.problem].filter(Boolean).join("\n");
+		/** Gotowa ikona albo klatka animacji, gdy coś się rusza. */
+		const drawn = (f: FnDef): Drawn => {
+			const still = variant(f);
+			return (snap && key.settings.Animate !== false && animate(f, still, snap)) || still;
+		};
+		const main = drawn(def), second = long && drawn(long);
+		const image = long && second ? dualImage(def, main, long, second) : typeof main === "string" ? imagePath(def, main) : frameImage(main);
+		const value = typeof main !== "string" && main.noValue ? "" : snap ? resolve(def, snap).value : game.problem;
+		const title = [key.settings.ShowLabel ? key.settings.Label || def.label : "", value].filter(Boolean).join("\n");
 		if (key.image !== image) {
-			key.image = image;
-			void key.action.setImage(image);
+			const moving = typeof main !== "string" || (second && typeof second !== "string");
+			const wait = moving ? key.sentAt + MIN_FRAME_MS - Date.now() : 0;
+			if (wait > 0) {
+				key.late ??= setTimeout(() => {
+					key.late = undefined;
+					this.render(key, game.current);
+				}, wait);
+			} else {
+				key.image = image;
+				key.sentAt = Date.now();
+				void key.action.setImage(image);
+			}
 		}
 		if (key.title !== title) {
 			key.title = title;
